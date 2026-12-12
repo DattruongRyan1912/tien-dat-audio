@@ -1828,5 +1828,32 @@ File này là append-only. Không sửa hoặc xóa entry cũ; nếu thông tin 
 - Result: Sẵn sàng đưa lên Production để xóa sạch 11 lỗi GSC và thúc đẩy thứ hạng SEO cụm "âm thanh quảng ngãi".
 - Rollback reference: revert commit này.
 
+## 2026-12-12 18:02 +0700 — Khắc phục lỗi tràn ngang (Horizontal Overflow) trên Mobile
+
+- Actor: Antigravity Developer (Gemini) phối hợp thẩm định với Gemini Advisor (`gemini-4-neon-high`).
+- Scope/authority: Sửa lỗi tràn ngang trên màn hình mobile theo ảnh chụp phản hồi từ người dùng (`/loa-quang-ngai` và toàn bộ route public); chưa commit hoặc push/deploy.
+- Audit baseline:
+  + Trên mobile `390x844` và `320x568`, tất cả 10 route public (`/`, `/loa-quang-ngai`, `/products`, `/combos`, `/kien-thuc`, `/contact`, `/faq`, `/about`, `/brands`, `/bai-viet`) đều có `documentElement.scrollWidth = 543` do hàng chính của `SonicHeader.tsx` không cho logo co lại (`shrink-0`) và luôn hiển thị full pill hotline `0934.995.657` cạnh nút theme và menu.
+  + `ToastContainer` trong `src/components/ui/toast.tsx` dùng `w-96` cố định nên tràn khỏi cạnh trái màn hình mobile (`left: -10px` ở `390px`, `-80px` ở `320px`).
+  + Trang chủ `src/app/page.tsx` ở `320x568` có thêm lỗi tràn lên `366px` tại lưới hero (`lg:col-span-7`, 4 trust badges thiếu `min-w-0` và `grid-cols-1`, cụm giá combo thiếu `flex-wrap`).
+- Plan: Khắc phục tận gốc theo responsive layout (không dùng `overflow-x: hidden` che triệu chứng để giữ `position: sticky`), bổ sung bộ test contract CI-safe và Playwright E2E trên 10 route.
+- Changes:
+  + `src/components/sonic/SonicHeader.tsx`: Cho phép khối logo co giãn và cắt gọn (`min-w-0 flex-1 sm:flex-none`, `truncate`), rút gọn pill hotline chỉ còn nút icon tròn trên `< sm` kèm `aria-label`, thu gọn spacing mobile (`px-3 sm:px-4`, `gap-2 sm:gap-4`), giữ nút tìm kiếm desktop không xuống dòng (`min-w-0 flex-1`, `shrink-0 whitespace-nowrap`).
+  + `src/components/ui/toast.tsx`: Đổi `ToastContainer` sang `pointer-events-none fixed top-4 right-4 left-4 z-50 space-y-2 sm:left-auto sm:w-96` (`data-testid="toast-container"`) và thêm `pointer-events-auto` vào `ToastComponent`.
+  + `src/app/page.tsx`: Thêm `grid-cols-1` cho hero grid, `min-w-0` cho `lg:col-span-7`/`lg:col-span-5` và 4 trust badge cards, `flex-wrap` cho cụm giá combo nổi bật và `min-w-0 px-2 text-center` cho 2 nút CTA trong combo card.
+  + `tests/mobile-overflow-layout.test.ts` & `tests/e2e/mobile-overflow.e2e.ts`: Bổ sung unit/contract tests và E2E Playwright kiểm tra 10 route × 320px/390px + boundary 1280px + tương tác DOM thật.
+- Verification:
+  + Gemini Advisor (`conversation_id=b140b926-07fc-43a3-ad38-0f006b560645`) ký duyệt `VERDICT: APPROVED`.
+  + `npm test`: 96/96 pass (bao gồm 4/4 `tests/mobile-overflow-layout.test.ts`).
+  + `npx tsc --noEmit`: 0 error.
+  + `npx eslint src tests scripts --max-warnings=0`: 0 error, 0 warning.
+  + `bash deploy/scripts/audit-secrets.sh`: Secret scan passed.
+  + `MONGODB_URI="" npx next build`: build thành công 99/99 trang (dùng webpack vì Turbopack gặp lỗi chứng chỉ proxy local khi tải Google Font).
+  + `TEST_BASE_URL=http://localhost:3199 npx tsx --test tests/e2e/mobile-overflow.e2e.ts`: 4/4 pass trên 10 route (`320x568`, `390x844`, `1280x800`), 0 lỗi console/pageerror.
+- Result: Đã khắc phục triệt để lỗi tràn ngang trên mobile, sẵn sàng review/commit/deploy khi được yêu cầu.
+- Rollback reference: `git checkout -- src/app/page.tsx src/components/sonic/SonicHeader.tsx src/components/ui/toast.tsx` và xóa 2 file test mới.
+- Remaining risks/blockers: `tests/e2e/mobile-overflow.e2e.ts` dùng fallback `http://127.0.0.1:3000` khi không truyền `TEST_BASE_URL`, trong khi `next start` mặc định khớp `Origin` `localhost` cho `/api/analytics/events` (nên truyền `TEST_BASE_URL=http://localhost:<port>` khi chạy local); chưa đẩy lên production (chờ commit & push `main`).
+
+
 
 

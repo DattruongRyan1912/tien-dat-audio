@@ -86,7 +86,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastContainer({ toasts, removeToast }: { toasts: Toast[], removeToast: (id: string) => void }) {
   return (
-    <div className="fixed top-4 right-4 z-50 space-y-2 w-96">
+    <div
+      data-testid="toast-container"
+      aria-live="polite"
+      className="pointer-events-none fixed top-4 right-4 left-4 z-50 space-y-2 sm:left-auto sm:w-96"
+    >
       <AnimatePresence>
         {toasts.map(toast => (
           <ToastComponent key={toast.id} toast={toast} onRemove={() => removeToast(toast.id)} />
@@ -106,7 +110,7 @@ function ToastComponent({ toast, onRemove }: { toast: Toast, onRemove: () => voi
       exit={{ opacity: 0, x: 100, scale: 0.95 }}
       transition={{ duration: 0.2 }}
       className={`
-        border rounded-lg p-4 shadow-lg backdrop-blur-sm
+        pointer-events-auto border rounded-lg p-4 shadow-lg backdrop-blur-sm
         ${toastColors[toast.type]}
         relative overflow-hidden
       `}

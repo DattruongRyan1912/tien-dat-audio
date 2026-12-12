@@ -36,10 +36,10 @@ export default async function HomePage() {
       {/* 1. Hero Banner (Exact match with Demo) */}
       <section className="border-b border-slate-200 bg-gradient-to-br from-white via-slate-50 to-slate-100 py-8 md:py-14">
         <div className="mx-auto max-w-[1240px] px-4">
-          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
             
             {/* Left: Commercial Hook & CTAs */}
-            <div className="lg:col-span-7">
+            <div className="min-w-0 lg:col-span-7">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fee2e2] px-3.5 py-1 text-xs font-bold text-[#b91c1c]">
                 🔥 ĐẠI LÝ CHÍNH HÃNG TẠI QUẢNG NGÃI
               </span>
@@ -77,34 +77,34 @@ export default async function HomePage() {
               </div>
 
               {/* 4 Trust Badges */}
-              <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
-                  <span className="text-xl">🛡️</span>
-                  <div>
+              <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 shadow-xs sm:gap-2.5 sm:p-3">
+                  <span className="shrink-0 text-xl">🛡️</span>
+                  <div className="min-w-0">
                     <p className="text-xs font-extrabold text-slate-900">Chính Hãng 100%</p>
                     <p className="text-[11px] text-slate-600">Đền 200% nếu hàng giả</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
-                  <span className="text-xl">🎛️</span>
-                  <div>
+                <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 shadow-xs sm:gap-2.5 sm:p-3">
+                  <span className="shrink-0 text-xl">🎛️</span>
+                  <div className="min-w-0">
                     <p className="text-xs font-extrabold text-slate-900">Cắt Hú 100%</p>
                     <p className="text-[11px] text-slate-600">Căn chỉnh RTA tận nhà</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
-                  <span className="text-xl">🚚</span>
-                  <div>
+                <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 shadow-xs sm:gap-2.5 sm:p-3">
+                  <span className="shrink-0 text-xl">🚚</span>
+                  <div className="min-w-0">
                     <p className="text-xs font-extrabold text-slate-900">Lắp Trong 2 Giờ</p>
                     <p className="text-[11px] text-slate-600">Toàn tỉnh Quảng Ngãi</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
-                  <span className="text-xl">🔄</span>
-                  <div>
+                <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 shadow-xs sm:gap-2.5 sm:p-3">
+                  <span className="shrink-0 text-xl">🔄</span>
+                  <div className="min-w-0">
                     <p className="text-xs font-extrabold text-slate-900">Đổi Mới 30 Ngày</p>
                     <p className="text-[11px] text-slate-600">Bảo hành 2 năm 24/7</p>
                   </div>
@@ -113,7 +113,7 @@ export default async function HomePage() {
             </div>
 
             {/* Right: Featured Best-Selling Combo Card */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <div className="relative rounded-xl border-2 border-[#fed7aa] bg-white p-5 shadow-xl">
                 <div className="absolute -top-3 left-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-600 px-3.5 py-1 text-[11px] font-black uppercase text-white shadow-md">
                   ⭐ COMBO BÁN CHẠY NHẤT 2026
@@ -135,7 +135,7 @@ export default async function HomePage() {
                     Dàn Karaoke Gia Đình Tiêu Chuẩn TĐ-01 (Phòng 20 - 35m²)
                   </h2>
                   
-                  <div className="mt-2.5 flex items-baseline gap-3">
+                  <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="text-2xl font-black text-[#d32f2f]">28.900.000đ</span>
                     <span className="text-sm text-slate-500 line-through">34.500.000đ</span>
                     <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">Tiết kiệm 5.6tr</span>
@@ -148,7 +148,7 @@ export default async function HomePage() {
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <a
                       href="tel:0934995657"
-                      className="flex items-center justify-center rounded-md border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-[#b91c1c] transition-colors hover:bg-red-100"
+                      className="flex min-w-0 items-center justify-center rounded-md border border-red-200 bg-red-50 px-2 py-2.5 text-center text-xs font-bold text-[#b91c1c] transition-colors hover:bg-red-100"
                     >
                       📞 Đặt Lịch Nghe Thử
                     </a>
@@ -156,7 +156,7 @@ export default async function HomePage() {
                       href="https://zalo.me/0934995657"
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center justify-center rounded-md bg-[#0068ff] py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#0052cc]"
+                      className="flex min-w-0 items-center justify-center rounded-md bg-[#0068ff] px-2 py-2.5 text-center text-xs font-bold text-white transition-colors hover:bg-[#0052cc]"
                     >
                       💬 Báo Giá Trọn Gói
                     </a>
