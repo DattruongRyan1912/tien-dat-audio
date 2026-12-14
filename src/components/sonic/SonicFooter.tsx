@@ -158,14 +158,14 @@ export default function SonicFooter({ profile }: { profile: BusinessProfile }) {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800/80 pt-8 text-center text-xs text-slate-500 sm:flex-row sm:text-left">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800/80 pt-8 text-center text-xs text-slate-400 sm:flex-row sm:text-left">
           <p>© {new Date().getFullYear()} {profile.name}. Tất cả quyền được bảo lưu.</p>
           <div className="flex items-center gap-4 text-[11px]">
             <span>Đại lý âm thanh chính hãng tại Quảng Ngãi</span>
             <span>•</span>
-            <Link href="/faq" className="hover:text-slate-400">Chính sách bảo hành</Link>
+            <Link href="/faq" className="transition-colors hover:text-white">Chính sách bảo hành</Link>
             <span>•</span>
-            <Link href="/contact" className="hover:text-slate-400">Hỗ trợ kỹ thuật</Link>
+            <Link href="/contact" className="transition-colors hover:text-white">Hỗ trợ kỹ thuật</Link>
           </div>
         </div>
       </div>

@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Tiến Đạt Audio Quảng Ngãi',
+    name: 'Tiến Đạt Audio',
     short_name: 'Tiến Đạt Audio',
     description: 'Chuyên cung cấp thiết bị âm thanh chất lượng cao - Loa, Ampli, Phụ kiện âm thanh chính hãng',
     start_url: '/',

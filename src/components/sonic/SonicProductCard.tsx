@@ -13,6 +13,7 @@ type SonicProductCardProps = {
 export default function SonicProductCard({ product, featured = false }: SonicProductCardProps) {
   const image = product.images[0] || '/uploads/1757873177981_wez3lmbcclj.jpg'
   const isSale = Boolean(product.salePrice && product.salePrice < product.price)
+  const productLabel = product.name.trim() || product.slug
 
   // Extract up to 3 bullet specs from features or specifications
   const specs = product.features && product.features.length > 0
@@ -30,11 +31,11 @@ export default function SonicProductCard({ product, featured = false }: SonicPro
               BÁN CHẠY #1
             </span>
           ) : featured ? (
-            <span className="rounded bg-[#0284c7] px-2 py-0.5 text-[10px] font-black uppercase !text-white shadow-sm">
+            <span className="rounded bg-[#0369a1] px-2 py-0.5 text-[10px] font-black uppercase !text-white shadow-sm">
               TUYỂN CHỌN
             </span>
           ) : (
-            <span className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase !text-white shadow-sm">
+            <span className="rounded bg-[#047857] px-2 py-0.5 text-[10px] font-bold uppercase !text-white shadow-sm">
               CHÍNH HÃNG 100%
             </span>
           )}
@@ -106,12 +107,14 @@ export default function SonicProductCard({ product, featured = false }: SonicPro
           <div className="grid grid-cols-2 gap-2">
             <Link
               href={`/san-pham/${product.slug}`}
+              aria-label={`Xem chi tiết ${productLabel}`}
               className="flex items-center justify-center rounded-md bg-slate-100 px-2 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-200 hover:text-slate-950"
             >
               Xem chi tiết
             </Link>
             <a
               href={`https://zalo.me/0934995657?text=${encodeURIComponent(`Xin chào Tiến Đạt Audio! Tôi quan tâm đến sản phẩm: ${product.name}. Nhờ tư vấn báo giá giúp tôi.`)}`}
+              aria-label={`Nhận báo giá ${productLabel} qua Zalo`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-center rounded-md bg-[#0068ff] px-2 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#0052cc]"

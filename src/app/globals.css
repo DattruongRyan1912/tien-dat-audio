@@ -529,12 +529,32 @@ a.text-white {
   50% { opacity: 0.9; transform: scale(1.08); }
 }
 
+@keyframes sonic-toast-in {
+  from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes sonic-toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes sonic-panel-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.sonic-toast-enter { animation: sonic-toast-in 200ms var(--sonic-motion-ease) both; }
+.sonic-toast-progress { transform-origin: left; animation: sonic-toast-progress linear forwards; }
+.sonic-quick-contact-panel { animation: sonic-panel-in var(--sonic-motion-interaction) var(--sonic-motion-ease) both; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .sonic-reveal { opacity: 1 !important; transform: none !important; }
   .sonic-fade-up { animation: none !important; opacity: 1 !important; transform: none !important; }
   .sonic-motion-panel, .sonic-lightbox-content { transform: none !important; }
+  .sonic-toast-enter, .sonic-quick-contact-panel { animation: none !important; opacity: 1 !important; transform: none !important; }
   .social-post-copy-expandable { max-height: none !important; opacity: 1 !important; transition: none !important; }
   .sonic-hero-image, .sonic-hero-glow, .sonic-cta-glow { animation: none !important; }
 }

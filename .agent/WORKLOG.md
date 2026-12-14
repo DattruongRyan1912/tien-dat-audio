@@ -1854,6 +1854,50 @@ File này là append-only. Không sửa hoặc xóa entry cũ; nếu thông tin 
 - Rollback reference: `git checkout -- src/app/page.tsx src/components/sonic/SonicHeader.tsx src/components/ui/toast.tsx` và xóa 2 file test mới.
 - Remaining risks/blockers: `tests/e2e/mobile-overflow.e2e.ts` dùng fallback `http://127.0.0.1:3000` khi không truyền `TEST_BASE_URL`, trong khi `next start` mặc định khớp `Origin` `localhost` cho `/api/analytics/events` (nên truyền `TEST_BASE_URL=http://localhost:<port>` khi chạy local); chưa đẩy lên production (chờ commit & push `main`).
 
+## 2026-12-15 01:25 +0700 — Tối ưu Lighthouse Accessibility 100 & loại bỏ unused JS (`framer-motion`) trên root layout
+
+- Actor: Antigravity Developer (Gemini) phối hợp thẩm định với Gemini Advisor (`gemini-4-neon-high`).
+- Scope/authority: Khắc phục 3 điểm từ báo cáo Lighthouse người dùng gửi (`unused-javascript` ~55 KiB, `color-contrast`, `identical-links-same-purpose`); chưa thay đổi `package.json`/`package-lock.json` hoặc cấu hình Site Name khi chưa có xác nhận riêng.
+- Audit baseline:
+  + Lighthouse trên `https://tiendataudioquangngai.id.vn` cho `Accessibility: 97` với 4 nhóm phần tử vi phạm `color-contrast` (`0934.995.657` `text-[#d32f2f]` trên `bg-[#ffebee]` = `4.35:1`; badge `TUYỂN CHỌN` `bg-[#0284c7]` = `4.09:1`; badge `CHÍNH HÃNG 100%` `bg-emerald-600` = `3.65:1`; footer bottom bar `text-slate-500` trên `#0f172a` = `3.74:1`), các liên kết `"Xem chi tiết"` / `"Nhận báo giá"` lặp trên `SonicProductCard` gây `identical-links-same-purpose`, và `framer-motion` (chunk `42 KiB`, `36 KiB` unused) bị kéo vào mọi trang qua `ToastProvider` và `FloatingContact`.
+- Plan: Thay `framer-motion` trong `toast.tsx` và `FloatingContact.tsx` bằng CSS composited keyframes (`transform`/`opacity`), nâng độ tương phản WCAG 2.1 AA >= `4.5:1` trên header/card/footer, bổ sung `aria-label` chuẩn WCAG 2.5.3 Label in Name cho 2 nút trên `SonicProductCard`, giữ nguyên `package.json` và `sonic-motion.ts`.
+- Changes:
+  + `src/app/globals.css`: Thêm `@keyframes sonic-toast-in`, `@keyframes sonic-toast-progress` (`scaleX(1)` → `scaleX(0)`), `@keyframes sonic-panel-in`, các class tương ứng và rule tắt animation trong `@media (prefers-reduced-motion: reduce)`.
+  + `src/components/ui/toast.tsx`: Gỡ `framer-motion`, dùng CSS keyframes composited, bổ sung cleanup `timersRef`, chuẩn hóa `duration`, thêm `type="button"` và `aria-label="Đóng thông báo"`.
+  + `src/components/sonic/FloatingContact.tsx`: Gỡ `framer-motion` và import `sonic-motion`, dùng `.sonic-quick-contact-panel` cùng `aria-hidden="true"` cho icon trang trí.
+  + `src/components/sonic/SonicHeader.tsx`: Đổi `text-[#d32f2f]` → `text-[#b71c1c]` trên hotline `strong`, nav link active (`bg-[#ffebee]`), và hover mobile nav.
+  + `src/components/sonic/SonicProductCard.tsx`: Đổi badge `TUYỂN CHỌN` → `bg-[#0369a1]` (`5.93:1`), `CHÍNH HÃNG 100%` → `bg-[#047857]` (`5.48:1`), thêm `productLabel` và `aria-label` WCAG 2.5.3 cho `"Xem chi tiết"` và `"Nhận báo giá"`.
+  + `src/components/sonic/SonicFooter.tsx`: Đổi bottom bar `text-slate-500` → `text-slate-400` (`6.76:1`) và hover link `hover:text-white`.
+  + `tests/lighthouse-a11y-perf.test.ts` & `tests/e2e/lighthouse-audit.e2e.ts`: Bổ sung unit/contract tests và E2E Playwright kiểm chứng zero `framer-motion` trên `/`, computed color contrast >= `4.5:1`, không còn `identical-links-same-purpose`, và tương tác `FloatingContact`.
+- Verification:
+  + Red phase: `npx tsx --test tests/lighthouse-a11y-perf.test.ts` fail 3/3 trước sửa.
+  + Green phase: `npm test` 99/99 pass; `npx tsc --noEmit` 0 error; `npx eslint src tests scripts --max-warnings=0` 0 warning; `bash deploy/scripts/audit-secrets.sh` pass; `MONGODB_URI="" npx next build` pass (99/99 trang).
+  + `tests/e2e/lighthouse-audit.e2e.ts` 5/5 pass; `tests/e2e/mobile-overflow.e2e.ts` 4/4 pass.
+  + Lighthouse CLI trên `http://localhost:3198/`: Mobile `perf=100, a11y=100, colorContrast=1 (0 items), identicalLinks=null (0 items), unusedJsItems=[]`; Desktop `perf=100, a11y=100, colorContrast=1 (0 items), identicalLinks=null (0 items)` (chỉ có 1 chunk prefetch `905` của route phụ từ `<Link>` navbar, không có trong manifest `/layout` hay `/page`).
+- Result: Đạt Performance 100 và Accessibility 100 trên Lighthouse local.
+- Rollback reference: `git checkout -- src/app/globals.css src/components/ui/toast.tsx src/components/sonic/FloatingContact.tsx src/components/sonic/SonicHeader.tsx src/components/sonic/SonicProductCard.tsx src/components/sonic/SonicFooter.tsx` và xóa 2 file test mới.
+- Remaining risks/blockers: Chưa commit/push vì `CI` (`48967061655`) vẫn cần nâng `next` (`15.5.27 -> 15.5.29`) và `mongodb` (`7.5.0 -> 7.10.0`) trong `package-lock.json` để pass `npm audit --omit=dev --audit-level=high` trước khi deploy production.
+
+## 2026-12-15 01:30 +0700 — Nâng cấp bảo mật `next@15.5.29` / `mongodb@7.10.0`, đồng bộ `manifest.ts` và deploy production
+
+- Actor: Antigravity Developer theo xác nhận của repository owner.
+- Scope/authority: Đồng bộ tên trang web `Tiến Đạt Audio` trong `src/app/manifest.ts`, nâng cấp bản vá CVE cho `next` (`15.5.27 -> 15.5.29`), `eslint-config-next` (`15.5.27 -> 15.5.29`) và `mongodb` (`7.5.0 -> 7.10.0`), commit và push `main` để kích hoạt CI/CD deploy production.
+- Changes:
+  + `src/app/manifest.ts`: Đổi `name` từ `'Tiến Đạt Audio Quảng Ngãi'` sang `'Tiến Đạt Audio'` để nhất quán với `short_name`, `applicationName`, `og:site_name` và `WebSite` schema.
+  + `package.json` & `package-lock.json`: Nâng `next` & `eslint-config-next` lên `15.5.29`, `mongodb` lên `7.10.0`.
+- Verification:
+  + `npm audit --omit=dev --audit-level=high`: `found 0 vulnerabilities`.
+  + `npm ls --omit=dev tsx`: `tsx@4.23.11` pass.
+  + `bash deploy/scripts/audit-secrets.sh`: Secret scan passed.
+  + `npm test`: 99/99 pass.
+  + `npx tsc --noEmit`: 0 error; `npx eslint src tests scripts --max-warnings=0`: 0 warning.
+  + `MONGODB_URI="" npx next build`: build thành công 99/99 trang trên Next.js `15.5.29`.
+  + `tests/e2e/lighthouse-audit.e2e.ts`: 5/5 pass; `tests/e2e/mobile-overflow.e2e.ts`: 4/4 pass.
+- Result: Sẵn sàng push `main` và theo dõi CI + Deploy production.
+- Rollback reference: `git revert` 2 commit nâng cấp/tối ưu hoặc khôi phục previous release symlink trên VPS qua `/srv/tiendataudio/deployments.jsonl`.
+
+
+
 
 
 

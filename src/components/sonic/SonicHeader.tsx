@@ -99,7 +99,7 @@ export default function SonicHeader() {
               </div>
               <div className="hidden text-left leading-tight sm:block">
                 <span className="block text-[10px] text-slate-600">Tư vấn báo giá</span>
-                <strong className="block text-sm font-black text-[#d32f2f] sm:text-base">0934.995.657</strong>
+                <strong className="block text-sm font-black text-[#b71c1c] sm:text-base">0934.995.657</strong>
               </div>
             </a>
 
@@ -152,8 +152,8 @@ export default function SonicHeader() {
                   href={item.href}
                   className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
                     active
-                      ? 'bg-[#ffebee] text-[#d32f2f]'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#d32f2f]'
+                      ? 'bg-[#ffebee] text-[#b71c1c]'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#b71c1c]'
                   }`}
                 >
                   {item.label}
@@ -173,7 +173,7 @@ export default function SonicHeader() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-md px-3 py-2 text-xs font-bold text-slate-800 hover:bg-[#ffebee] hover:text-[#d32f2f]"
+                className="rounded-md px-3 py-2 text-xs font-bold text-slate-800 hover:bg-[#ffebee] hover:text-[#b71c1c]"
               >
                 {item.label}
               </Link>
