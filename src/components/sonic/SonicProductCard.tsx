@@ -115,6 +115,8 @@ export default function SonicProductCard({ product, featured = false }: SonicPro
             <a
               href={`https://zalo.me/0934995657?text=${encodeURIComponent(`Xin chào Tiến Đạt Audio! Tôi quan tâm đến sản phẩm: ${product.name}. Nhờ tư vấn báo giá giúp tôi.`)}`}
               aria-label={`Nhận báo giá ${productLabel} qua Zalo`}
+              data-analytics-event="zalo_click"
+              data-product-id={product.id}
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-center rounded-md bg-[#0068ff] px-2 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#0052cc]"

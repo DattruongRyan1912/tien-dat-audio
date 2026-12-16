@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isAllowedAnalyticsOrigin } from '@/lib/analytics-origin'
 import { createAnalyticsEvent } from '@/lib/analytics-repository'
 import { ANALYTICS_EVENT_TYPES, type AnalyticsEventInput, type AnalyticsEventType } from '@/lib/analytics-types'
 
@@ -9,8 +10,7 @@ function text(value: unknown, max = 500) {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get('origin')
-  if (origin && new URL(origin).host !== new URL(request.url).host) {
+  if (!isAllowedAnalyticsOrigin(request)) {
     return NextResponse.json({ accepted: false }, { status: 403 })
   }
   try {

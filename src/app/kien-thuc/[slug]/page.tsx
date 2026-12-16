@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import PublicArticle from '@/components/content/PublicArticle'
+import { resolveArticleRelatedProducts } from '@/lib/article-products'
 import { getBusinessProfile } from '@/lib/business-profile'
 import { getContentPostBySlug, getPublicPosts } from '@/lib/content-repository'
 import { getProducts } from '@/lib/catalog'
@@ -52,6 +53,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const explicitRelated = post.relatedPostIds.map((id) => allPosts.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item))
   const inferredRelated = allPosts.filter((item) => item.id !== post.id && (item.category === post.category || item.keywordIds.some((id) => post.keywordIds.includes(id))))
   const relatedPosts = Array.from(new Map([...explicitRelated, ...inferredRelated].map((item) => [item.id, item])).values()).slice(0, 4)
-  const relatedProducts = post.relatedProductIds.map((id) => allProducts.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item)).slice(0, 3)
+  const relatedProducts = resolveArticleRelatedProducts(post.relatedProductIds, allProducts, 3)
   return <PublicArticle post={post} relatedPosts={relatedPosts} relatedProducts={relatedProducts} profile={profile} />
 }

@@ -41,7 +41,7 @@ export default function SonicHeader() {
             <span className="hidden sm:inline">🚚 <strong className="text-white">Miễn phí lắp đặt tận nhà</strong> bán kính 30km (Bình Sơn, Tư Nghĩa, Mộ Đức...)</span>
           </div>
           <div className="min-w-0 text-[11px] sm:text-xs">
-            <span>📞 Hotline Kỹ Thuật: <a href="tel:0934995657" className="font-bold text-[#f59e0b] hover:underline">0934 995 657</a> (24/7)</span>
+            <span>📞 Hotline Kỹ Thuật: <a href="tel:0934995657" data-analytics-event="phone_click" className="font-bold text-[#f59e0b] hover:underline">0934 995 657</a> (24/7)</span>
           </div>
         </div>
       </div>
@@ -91,6 +91,7 @@ export default function SonicHeader() {
             <a
               href="tel:0934995657"
               aria-label="Gọi tư vấn báo giá 0934 995 657"
+              data-analytics-event="phone_click"
               className="flex items-center gap-2.5 rounded-full border border-[#ffcdd2] bg-[#ffebee] p-1 transition-transform hover:scale-105 sm:px-3.5 sm:py-1.5"
             >
               <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#d32f2f] text-white">
@@ -180,6 +181,7 @@ export default function SonicHeader() {
             ))}
             <a
               href="https://zalo.me/0934995657"
+              data-analytics-event="zalo_click"
               target="_blank"
               rel="noreferrer"
               className="mt-2 flex items-center justify-center gap-2 rounded-md bg-[#0068ff] py-2.5 text-xs font-bold text-white shadow"

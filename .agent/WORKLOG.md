@@ -1901,3 +1901,26 @@ File này là append-only. Không sửa hoặc xóa entry cũ; nếu thông tin 
 
 
 
+
+## 2026-12-16 22:35 +0700 — Tối ưu GEO/AIO bài kiến thức, sửa 178 lỗi LaTeX thô và sửa `403` `/api/analytics/events` sau Nginx
+
+- Actor: Antigravity Developer phối hợp thẩm định với Gemini Advisor (`gemini-4-neon-xhigh`, `conversation_id=9978f198-cf19-49d3-9436-c5e778b079ad`).
+- Scope/authority: Triển khai chiến lược tối ưu tiếp theo theo dữ liệu Google Search Console Tính năng AI tạo sinh (`328` hiển thị / `13` nhấp, dẫn đầu bởi `/`, `/loa-quang-ngai`, `/kien-thuc/so-sanh-vang-co-lai-so-va-vang-so`, `/kien-thuc/dan-karaoke-gia-dinh-gia-bao-nhieu`, `/products`) và kết quả audit thực tế trên 10/10 bài `/kien-thuc/` live; giữ nguyên `package.json`/`package-lock.json`, chưa mutate MongoDB production và chưa push/deploy trước khi nghiệm thu xong.
+- Audit baseline:
+  + 10/10 bài viết `/kien-thuc/` đang live hiển thị tổng cộng `178` chuỗi LaTeX thô chưa parse (`$12.000.000đ - 18.000.000đ$`, `$15\text{m}^2 - 20\text{m}^2$`, `$$R_{\text{tổng}} = \frac{8 \times 8}{8 + 8} = 4\Omega$$`, ...).
+  + Trang `/kien-thuc/[slug]` thiếu khối tóm tắt nhanh + proof showroom + dải CTA chuyển đổi trên fold, thiếu link `/products` & `/combos` và ngữ cảnh `?text=` trên nút Zalo cuối bài, thiếu backfill `relatedProducts` khi bài viết có `< 3` sản phẩm liên quan, và thiếu `data-analytics-event` trên CTA Zalo/Hotline của `PublicArticle`, `SonicProductCard`, `SonicHeader`.
+  + `POST /api/analytics/events` trả `403` trên production sau Nginx reverse proxy vì so sánh `new URL(origin).host !== new URL(request.url).host` (`tiendataudioquangngai.id.vn` vs `127.0.0.1:3000`).
+- Changes:
+  + `src/lib/markdown.ts`: Bổ sung `normalizeMarkdownMath(markdown)` dùng balanced-brace parser xử lý block `$$...$$` và inline `$...$` theo biên Pandoc an toàn cho tiền tệ USD (`$500`, `$500 đến $1000`, `$50-$100`) và bảo toàn code fence/inline code; đồng bộ `extractMarkdownHeadings` bỏ heading trong code fence và chuẩn hóa ký hiệu math.
+  + `src/components/content/MarkdownContent.tsx`: Truyền `normalizeMarkdownMath(markdown)` vào `ReactMarkdown` và bọc `<table>` trong container `max-w-full overflow-x-auto`.
+  + `src/lib/article-products.ts` & `src/app/kien-thuc/[slug]/page.tsx`: Tách hàm thuần `resolveArticleRelatedProducts(relatedProductIds, allProducts, 3)` giữ nguyên thứ tự explicit, lọc trùng và backfill tối đa 3 sản phẩm ưu tiên `inStock`/`bestseller`/`featured`.
+  + `src/components/content/PublicArticle.tsx`: Bổ sung khối `article-quick-summary` server-visible trên fold (showroom NAP, tối đa 3 mục nhảy nhanh H2, CTA Zalo kèm ngữ cảnh `post.title`, `/products`, `/combos`, hotline `tel:`), nâng cấp `article-bottom-cta` đủ 4 lối chuyển đổi, chuẩn hóa WCAG 2.1 AA (`#b71c1c`, `#0052cc`, `text-slate-600`), gắn đầy đủ `data-analytics-event` + `data-post-id={post.id}`.
+  + `src/lib/analytics-origin.ts` & `src/app/api/analytics/events/route.ts`: Thay kiểm tra `Origin` bằng mô hình allowlist tin cậy server-side + đối chiếu nhất quán header proxy (fail-closed với `Origin` lỗi/rỗng/`null`/userinfo/downgrade, chặn spoof `Host`/`X-Forwarded-Host` và CSRF local-to-prod).
+  + `src/components/sonic/SonicProductCard.tsx` & `src/components/sonic/SonicHeader.tsx`: Gắn `data-analytics-event="zalo_click"` (kèm `data-product-id`) và `data-analytics-event="phone_click"` trên các nút chuyển đổi chính.
+  + `tests/markdown.test.ts`, `tests/analytics-origin.test.ts`, `tests/article-geo-conversion.test.ts`, `tests/e2e/article-conversion.e2e.ts`: Bổ sung unit/contract tests và Playwright E2E nghiệm thu DOM, contrast, overflow 320/390/1280px, click bắn `POST /api/analytics/events -> 202` và reverse-proxy guard.
+- Verification:
+  + Red phase: `npx tsx --test tests/markdown.test.ts tests/analytics-origin.test.ts tests/article-geo-conversion.test.ts` fail đúng lý do thiếu triển khai trước khi sửa.
+  + Green phase: `npm test` 107/107 pass (bao gồm 10/10 bài corpus sạch LaTeX); `npx tsc --noEmit` 0 error; `npx eslint src tests scripts --max-warnings=0` 0 warning; `bash deploy/scripts/audit-secrets.sh` pass; `git diff --check` clean; `MONGODB_URI="" npx next build` pass (99/99 trang).
+  + E2E trên local production build (`http://localhost:3197`): `article-conversion.e2e.ts` 4/4 pass; `mobile-overflow.e2e.ts` 4/4 pass; `lighthouse-audit.e2e.ts` 5/5 pass.
+- Result: Hoàn tất triển khai và kiểm chứng cục bộ, chờ thẩm định Audit của Gemini Advisor và xác nhận triển khai production của chủ dự án.
+- Rollback reference: `git checkout -- src/lib/markdown.ts src/components/content/MarkdownContent.tsx src/components/content/PublicArticle.tsx src/app/kien-thuc/[slug]/page.tsx src/app/api/analytics/events/route.ts src/components/sonic/SonicProductCard.tsx src/components/sonic/SonicHeader.tsx tests/markdown.test.ts` và xóa `src/lib/analytics-origin.ts`, `src/lib/article-products.ts`, `tests/analytics-origin.test.ts`, `tests/article-geo-conversion.test.ts`, `tests/e2e/article-conversion.e2e.ts`.
