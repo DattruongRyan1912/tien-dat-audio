@@ -6,6 +6,7 @@ ENV_FILE="${ENV_FILE:-/etc/tiendataudio/tiendataudio.env}"
 AI_ENV_FILE="${AI_ENV_FILE:-$APP_ROOT/shared/runtime-ai.env}"
 GRAPH_ENV_FILE="${GRAPH_ENV_FILE:-$APP_ROOT/shared/runtime-graph.env}"
 ANALYTICS_ENV_FILE="${ANALYTICS_ENV_FILE:-$APP_ROOT/shared/runtime-analytics.env}"
+ZALO_ENV_FILE="${ZALO_ENV_FILE:-$APP_ROOT/shared/runtime-zalo.env}"
 SERVICE_NAME="${SERVICE_NAME:-tiendataudio.service}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
 release_sha="${1:-}"
@@ -50,6 +51,24 @@ if [[ -e "$ANALYTICS_ENV_FILE" || -L "$ANALYTICS_ENV_FILE" ]]; then
     exit 2
   fi
 fi
+if [[ -e "$ZALO_ENV_FILE" || -L "$ZALO_ENV_FILE" ]]; then
+  if [[ -L "$ZALO_ENV_FILE" || ! -f "$ZALO_ENV_FILE" || ! -r "$ZALO_ENV_FILE" ]]; then
+    echo "Zalo runtime environment must be a regular readable file: $ZALO_ENV_FILE" >&2
+    exit 2
+  fi
+  if LC_ALL=C grep -Evq '^(#.*|[[:space:]]*|ZALO_BOT_TOKEN=([0-9]{4,32}:[A-Za-z0-9_-]{10,160})?|ZALO_BOT_CHAT_ID=(-?[A-Za-z0-9][A-Za-z0-9._-]{0,126})?)$' "$ZALO_ENV_FILE"; then
+    echo "Invalid entry in Zalo runtime environment: $ZALO_ENV_FILE" >&2
+    exit 2
+  fi
+  zalo_token_line="$(LC_ALL=C grep -E '^ZALO_BOT_TOKEN=' "$ZALO_ENV_FILE" | tail -n 1 || true)"
+  zalo_chat_line="$(LC_ALL=C grep -E '^ZALO_BOT_CHAT_ID=' "$ZALO_ENV_FILE" | tail -n 1 || true)"
+  zalo_token_val="${zalo_token_line#ZALO_BOT_TOKEN=}"
+  zalo_chat_val="${zalo_chat_line#ZALO_BOT_CHAT_ID=}"
+  if [[ ( -n "$zalo_token_val" && -z "$zalo_chat_val" ) || ( -z "$zalo_token_val" && -n "$zalo_chat_val" ) ]]; then
+    echo "Zalo runtime environment requires both ZALO_BOT_TOKEN and ZALO_BOT_CHAT_ID or both empty: $ZALO_ENV_FILE" >&2
+    exit 2
+  fi
+fi
 
 exec 9>"$lock_file"
 if ! flock -n 9; then
@@ -78,6 +97,10 @@ write_release_env() {
     if [[ -r "$ANALYTICS_ENV_FILE" ]]; then
       printf '\n'
       cat "$ANALYTICS_ENV_FILE"
+    fi
+    if [[ -r "$ZALO_ENV_FILE" ]]; then
+      printf '\n'
+      cat "$ZALO_ENV_FILE"
     fi
   } > "$temporary_file"
   chmod 0600 "$temporary_file"

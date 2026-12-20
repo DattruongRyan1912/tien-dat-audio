@@ -32,6 +32,22 @@ export async function createLead(input: LeadInput) {
   return { ...lead, id: result.insertedId.toString() }
 }
 
+export async function hasRecentLeadByPhone(phone: string, excludeId?: string, windowDays = 7): Promise<boolean> {
+  const db = await getDb()
+  const { ObjectId } = await import('mongodb')
+  const safeDays = Number.isFinite(windowDays) && windowDays > 0 ? windowDays : 7
+  const cutoffIso = new Date(Date.now() - safeDays * 86_400_000).toISOString()
+  const filter: Record<string, unknown> = {
+    phone,
+    createdAt: { $gte: cutoffIso },
+  }
+  if (excludeId && ObjectId.isValid(excludeId)) {
+    filter._id = { $ne: new ObjectId(excludeId) }
+  }
+  const existing = await db.collection('leads').findOne(filter, { projection: { _id: 1 } })
+  return Boolean(existing)
+}
+
 export async function listLeads() {
   const db = await getDb()
   return db.collection('leads').find({}).sort({ createdAt: -1 }).limit(500).toArray()

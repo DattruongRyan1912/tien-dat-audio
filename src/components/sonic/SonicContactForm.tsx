@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { ArrowUpRight, Check } from 'lucide-react'
 import { getAttributionContext, trackSiteEvent } from '@/components/analytics/SiteAnalytics'
 
-type FormState = { name: string; phone: string; email: string; interest: string; budget: string; message: string }
+type FormState = { name: string; phone: string; email: string; interest: string; budget: string; message: string; website: string }
 
 export default function SonicContactForm({ product, productId, articleId }: { product?: string; productId?: string; articleId?: string }) {
-  const [form, setForm] = useState<FormState>({ name: '', phone: '', email: '', interest: product || '', budget: '', message: '' })
+  const [form, setForm] = useState<FormState>({ name: '', phone: '', email: '', interest: product || '', budget: '', message: '', website: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [error, setError] = useState('')
 
@@ -24,7 +24,7 @@ export default function SonicContactForm({ product, productId, articleId }: { pr
       const data = await response.json() as { error?: string }
       if (!response.ok) throw new Error(data.error || 'Không thể gửi yêu cầu')
       setStatus('success')
-      setForm({ name: '', phone: '', email: '', interest: '', budget: '', message: '' })
+      setForm({ name: '', phone: '', email: '', interest: '', budget: '', message: '', website: '' })
     } catch (submitError) {
       setStatus('error')
       setError(submitError instanceof Error ? submitError.message : 'Không thể gửi yêu cầu')
@@ -64,6 +64,20 @@ export default function SonicContactForm({ product, productId, articleId }: { pr
         <p className="mt-1 text-xs text-slate-500">
           Vui lòng để lại thông tin, đội ngũ kỹ thuật sẽ gọi lại tư vấn cấu hình phù hợp với diện tích phòng và ngân sách của bạn.
         </p>
+      </div>
+
+      <div aria-hidden="true" className="sr-only pointer-events-none">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={form.website}
+          onChange={(event) => update('website', event.target.value)}
+        />
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
