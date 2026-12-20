@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import {
@@ -308,4 +310,276 @@ test('TC-AI-4: dashboard fallback backward compatibility, Clarity lazy scheduler
     clarity.includes('if (document.getElementById(CLARITY_SCRIPT_ID)) return\n    return scheduleClarityLoad'),
     'MicrosoftClarity useEffect must skip re-scheduling once script is already mounted',
   )
+})
+
+function extractWorkflowStepRun(workflowText: string, stepName: string): { envBlock: string; runScript: string } {
+  const marker = `      - name: ${stepName}`
+  const start = workflowText.indexOf(marker)
+  assert.ok(start !== -1, `Missing workflow step: ${stepName}`)
+  const after = workflowText.slice(start + marker.length)
+  const nextStepIdx = after.indexOf('\n      - name:')
+  const stepBlock = nextStepIdx === -1 ? after : after.slice(0, nextStepIdx)
+
+  const envStart = stepBlock.indexOf('\n        env:')
+  const runStart = stepBlock.indexOf('\n        run: |')
+  assert.ok(envStart !== -1, `Step "${stepName}" must declare an env: block`)
+  assert.ok(runStart !== -1, `Step "${stepName}" must declare a run: | block`)
+
+  const envBlock = stepBlock.slice(envStart, runStart)
+  const rawRunLines = stepBlock.slice(runStart + '\n        run: |'.length + 1).split('\n')
+  const runLines: string[] = []
+  for (const line of rawRunLines) {
+    if (line === '' || line.startsWith('          ')) {
+      runLines.push(line.startsWith('          ') ? line.slice(10) : '')
+    } else {
+      break
+    }
+  }
+  return { envBlock, runScript: runLines.join('\n') }
+}
+
+function makeWorkflowStubEnv(tmpDir: string, clarityId: string) {
+  const binDir = path.join(tmpDir, 'bin')
+  const sshDir = path.join(tmpDir, '.ssh')
+  const argsFile = path.join(tmpDir, 'ssh-args.txt')
+  const stdinFile = path.join(tmpDir, 'ssh-stdin.txt')
+  const calledFile = path.join(tmpDir, 'ssh-called.flag')
+  mkdirSync(binDir, { recursive: true })
+  mkdirSync(sshDir, { recursive: true })
+  writeFileSync(path.join(sshDir, 'tiendataudio_deploy'), 'stub\n')
+  writeFileSync(path.join(sshDir, 'known_hosts'), 'stub\n')
+  const sshStub = path.join(binDir, 'ssh')
+  writeFileSync(
+    sshStub,
+    `#!/usr/bin/env bash
+set -euo pipefail
+touch "${calledFile}"
+printf '%s\n' "$@" > "${argsFile}"
+cat > "${stdinFile}"
+`,
+  )
+  chmodSync(sshStub, 0o755)
+  return {
+    env: {
+      ...process.env,
+      HOME: tmpDir,
+      PATH: `${binDir}:${process.env.PATH || ''}`,
+      VPS_HOST: 'example.invalid',
+      VPS_PORT: '2222',
+      VPS_USER: 'tda-deploy',
+      NEXT_PUBLIC_CLARITY_ID: clarityId,
+    },
+    argsFile,
+    stdinFile,
+    calledFile,
+  }
+}
+
+function setupReleaseSandbox(tmpDir: string, releaseSha: string) {
+  const appRoot = path.join(tmpDir, 'app')
+  const releaseDir = path.join(appRoot, 'releases', releaseSha)
+  const sharedDir = path.join(appRoot, 'shared')
+  const binDir = path.join(tmpDir, 'bin')
+  const envFile = path.join(tmpDir, 'tiendataudio.env')
+  const analyticsEnvFile = path.join(sharedDir, 'runtime-analytics.env')
+  mkdirSync(releaseDir, { recursive: true })
+  mkdirSync(sharedDir, { recursive: true })
+  mkdirSync(binDir, { recursive: true })
+  writeFileSync(path.join(releaseDir, 'package-lock.json'), '{}\n')
+  writeFileSync(envFile, 'MONGODB_URI=mongodb://127.0.0.1:27017\nNEXT_PUBLIC_CLARITY_ID=OLDID123\n')
+  // Stub flock to fail deterministically so deploy-release.sh exits with code 3 right after analytics env guard
+  const flockStub = path.join(binDir, 'flock')
+  writeFileSync(flockStub, '#!/usr/bin/env bash\nexit 1\n')
+  chmodSync(flockStub, 0o755)
+  return {
+    appRoot,
+    envFile,
+    analyticsEnvFile,
+    env: {
+      ...process.env,
+      APP_ROOT: appRoot,
+      ENV_FILE: envFile,
+      ANALYTICS_ENV_FILE: analyticsEnvFile,
+      PATH: `${binDir}:${process.env.PATH || ''}`,
+    },
+  }
+}
+
+const SAMPLE_RELEASE_SHA = '1111111111111111111111111111111111111111'
+
+test('TC-AI-5: deploy.yml and deploy-release.sh safely validate and pipe NEXT_PUBLIC_CLARITY_ID', () => {
+  const workflow = readSource('.github/workflows/deploy.yml')
+  const deployScript = readSource('deploy/scripts/deploy-release.sh')
+
+  const syntaxCheck = spawnSync('bash', ['-n', 'deploy/scripts/deploy-release.sh'], { encoding: 'utf8' })
+  assert.equal(syntaxCheck.status, 0, `deploy-release.sh syntax error: ${syntaxCheck.stderr}`)
+
+  const aiIdx = workflow.indexOf('- name: Configure private AI runtime')
+  const analyticsIdx = workflow.indexOf('- name: Configure public analytics runtime')
+  const activateIdx = workflow.indexOf('- name: Activate and verify release')
+  assert.ok(aiIdx !== -1 && analyticsIdx > aiIdx && activateIdx > analyticsIdx, 'Analytics step must run after AI runtime and before Activate')
+
+  const { envBlock, runScript } = extractWorkflowStepRun(workflow, 'Configure public analytics runtime')
+  assert.ok(envBlock.includes('NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}'), 'Must pass Clarity var through env: block')
+  assert.ok(!runScript.includes('${{'), 'Must never interpolate GitHub expressions directly inside run: script')
+
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'tda-wf-happy-'))
+  try {
+    const stub = makeWorkflowStubEnv(tmpDir, 'AbCd123456')
+    const result = spawnSync('bash', ['-eo', 'pipefail', '-c', runScript], { env: stub.env, encoding: 'utf8' })
+    assert.equal(result.status, 0, `Expected step exit 0, got ${result.status}: ${result.stderr}`)
+    assert.equal(existsSync(stub.calledFile), true, 'Expected ssh stub to be invoked once')
+    const sshArgs = readFileSync(stub.argsFile, 'utf8')
+    assert.ok(sshArgs.includes('BatchMode=yes'))
+    assert.ok(sshArgs.includes('IdentitiesOnly=yes'))
+    assert.ok(sshArgs.includes('StrictHostKeyChecking=yes'))
+    assert.ok(sshArgs.includes('set -eu; umask 077;'))
+    assert.ok(sshArgs.includes('runtime_file=/srv/tiendataudio/shared/runtime-analytics.env'))
+    assert.ok(sshArgs.includes('chmod 0600'))
+    assert.ok(sshArgs.includes('mv -f'))
+    assert.equal(readFileSync(stub.stdinFile, 'utf8'), 'NEXT_PUBLIC_CLARITY_ID=AbCd123456\n')
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true })
+  }
+
+  assert.ok(
+    deployScript.includes('ANALYTICS_ENV_FILE="${ANALYTICS_ENV_FILE:-$APP_ROOT/shared/runtime-analytics.env}"'),
+    'deploy-release.sh must define ANALYTICS_ENV_FILE default',
+  )
+  const writeEnvFn = deployScript.slice(deployScript.indexOf('write_release_env()'), deployScript.indexOf('\nreceipt()'))
+  const graphInWrite = writeEnvFn.indexOf('GRAPH_ENV_FILE')
+  const analyticsInWrite = writeEnvFn.indexOf('ANALYTICS_ENV_FILE')
+  assert.ok(graphInWrite !== -1 && analyticsInWrite > graphInWrite, 'write_release_env must append ANALYTICS_ENV_FILE after GRAPH_ENV_FILE')
+  assert.ok(writeEnvFn.includes("printf '\\n'"), 'write_release_env must separate ANALYTICS_ENV_FILE with newline')
+
+  const sourceBlock = deployScript.slice(deployScript.indexOf('set -a'), deployScript.indexOf('set +a'))
+  assert.ok(
+    sourceBlock.indexOf('source "$ANALYTICS_ENV_FILE"') > sourceBlock.indexOf('source "$GRAPH_ENV_FILE"'),
+    'deploy-release.sh must source ANALYTICS_ENV_FILE after GRAPH_ENV_FILE',
+  )
+  assert.ok(deployScript.indexOf('source "$ANALYTICS_ENV_FILE"') < deployScript.indexOf('npm run build'))
+})
+
+test('TC-AI-6: analytics env handles empty override, boundary lengths 6/20, missing/0-byte file, and overrides ENV_FILE', () => {
+  const workflow = readSource('.github/workflows/deploy.yml')
+  const { runScript } = extractWorkflowStepRun(workflow, 'Configure public analytics runtime')
+
+  for (const val of ['', 'a1b2c3', 'A'.repeat(20)]) {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'tda-wf-edge-'))
+    try {
+      const stub = makeWorkflowStubEnv(tmpDir, val)
+      const result = spawnSync('bash', ['-eo', 'pipefail', '-c', runScript], { env: stub.env, encoding: 'utf8' })
+      assert.equal(result.status, 0, `Expected exit 0 for length=${val.length}: ${result.stderr}`)
+      assert.equal(readFileSync(stub.stdinFile, 'utf8'), `NEXT_PUBLIC_CLARITY_ID=${val}\n`)
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true })
+    }
+  }
+
+  const validFileCases: Array<{ label: string; content: string | null }> = [
+    { label: 'missing analytics file', content: null },
+    { label: 'zero-byte analytics file', content: '' },
+    { label: 'explicit empty override', content: 'NEXT_PUBLIC_CLARITY_ID=\n' },
+    { label: '6-char boundary id', content: 'NEXT_PUBLIC_CLARITY_ID=a1b2c3\n' },
+    { label: '20-char boundary id', content: `NEXT_PUBLIC_CLARITY_ID=${'A'.repeat(20)}\n` },
+  ]
+
+  for (const tc of validFileCases) {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'tda-rel-edge-'))
+    try {
+      const sandbox = setupReleaseSandbox(tmpDir, SAMPLE_RELEASE_SHA)
+      if (tc.content !== null) {
+        writeFileSync(sandbox.analyticsEnvFile, tc.content)
+      }
+      const result = spawnSync('bash', ['deploy/scripts/deploy-release.sh', SAMPLE_RELEASE_SHA, 'tester', 'unknown'], {
+        env: sandbox.env,
+        encoding: 'utf8',
+      })
+      assert.equal(result.status, 3, `Expected flock stop (exit 3) for ${tc.label}, got ${result.status}: ${result.stderr}`)
+      assert.ok(result.stderr.includes('Another deployment is already running.'), `Unexpected stderr for ${tc.label}: ${result.stderr}`)
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true })
+    }
+  }
+
+  // Case E: explicit clear overrides prior value from ENV_FILE even when previous file lacks trailing newline
+  const tmpOverride = mkdtempSync(path.join(os.tmpdir(), 'tda-override-'))
+  try {
+    const oldFile = path.join(tmpOverride, 'old.env')
+    const analyticsFile = path.join(tmpOverride, 'analytics.env')
+    writeFileSync(oldFile, 'NEXT_PUBLIC_CLARITY_ID=OLDID123')
+    writeFileSync(analyticsFile, 'NEXT_PUBLIC_CLARITY_ID=\n')
+    const check = spawnSync(
+      'bash',
+      ['-c', `set -a; source "${oldFile}"; source "${analyticsFile}"; set +a; printf 'VAL=[%s]' "$NEXT_PUBLIC_CLARITY_ID"`],
+      { encoding: 'utf8' },
+    )
+    assert.equal(check.status, 0, check.stderr)
+    assert.equal(check.stdout, 'VAL=[]')
+  } finally {
+    rmSync(tmpOverride, { recursive: true, force: true })
+  }
+})
+
+test('TC-AI-7: deploy workflow and deploy-release.sh fail closed on invalid IDs, injection payloads, and symlinks', () => {
+  const workflow = readSource('.github/workflows/deploy.yml')
+  const { runScript } = extractWorkflowStepRun(workflow, 'Configure public analytics runtime')
+
+  const badIds = [
+    '12345',
+    'a'.repeat(21),
+    '   ',
+    'abc-1234',
+    'abc_1234',
+    'abc123\nEVIL=1',
+    'abc123\n',
+    'abc123$(id)',
+    'éééééé',
+  ]
+  for (const badId of badIds) {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'tda-wf-bad-'))
+    try {
+      const stub = makeWorkflowStubEnv(tmpDir, badId)
+      const result = spawnSync('bash', ['-eo', 'pipefail', '-c', runScript], { env: stub.env, encoding: 'utf8' })
+      assert.notEqual(result.status, 0, `Expected non-zero exit for invalid Clarity ID length=${badId.length}`)
+      assert.equal(existsSync(stub.calledFile), false, `ssh must NOT be called for invalid ID length=${badId.length}`)
+      assert.ok(!result.stderr.includes(badId.trim()) || badId.trim() === '', 'stderr must not echo raw Clarity ID')
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true })
+    }
+  }
+
+  const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'tda-rel-bad-'))
+  try {
+    const pwnedMarker = path.join(tmpRoot, 'pwned')
+    const validTarget = path.join(tmpRoot, 'valid-target.env')
+    writeFileSync(validTarget, 'NEXT_PUBLIC_CLARITY_ID=AbCd123456\n')
+
+    const badFiles: Array<{ label: string; setup: (filePath: string) => void }> = [
+      { label: 'command substitution', setup: (p) => writeFileSync(p, `NEXT_PUBLIC_CLARITY_ID=$(touch ${pwnedMarker})\n`) },
+      { label: 'semicolon injection', setup: (p) => writeFileSync(p, 'NEXT_PUBLIC_CLARITY_ID=abc12345;echo PWNED\n') },
+      { label: 'unauthorized env key', setup: (p) => writeFileSync(p, 'DEEPSEEK_API_KEY=hijacked\n') },
+      { label: 'too short 5 chars', setup: (p) => writeFileSync(p, 'NEXT_PUBLIC_CLARITY_ID=12345\n') },
+      { label: 'too long 21 chars', setup: (p) => writeFileSync(p, `NEXT_PUBLIC_CLARITY_ID=${'a'.repeat(21)}\n`) },
+      { label: 'CRLF line ending', setup: (p) => writeFileSync(p, 'NEXT_PUBLIC_CLARITY_ID=abc12345\r\n') },
+      { label: 'symlink to valid file', setup: (p) => symlinkSync(validTarget, p) },
+      { label: 'dangling symlink', setup: (p) => symlinkSync(path.join(tmpRoot, 'missing.env'), p) },
+    ]
+
+    for (const tc of badFiles) {
+      const subDir = mkdtempSync(path.join(tmpRoot, 'case-'))
+      const sandbox = setupReleaseSandbox(subDir, SAMPLE_RELEASE_SHA)
+      tc.setup(sandbox.analyticsEnvFile)
+      const result = spawnSync('bash', ['deploy/scripts/deploy-release.sh', SAMPLE_RELEASE_SHA, 'tester', 'unknown'], {
+        env: sandbox.env,
+        encoding: 'utf8',
+      })
+      assert.equal(result.status, 2, `Expected exit 2 before flock for ${tc.label}, got ${result.status}: ${result.stderr}`)
+      assert.equal(existsSync(pwnedMarker), false, `Command substitution executed for ${tc.label}`)
+      assert.ok(!result.stdout.includes('PWNED'), `Injected command stdout leaked for ${tc.label}`)
+      assert.match(result.stderr, /analytics/i, `Expected analytics validation error on stderr for ${tc.label}`)
+    }
+  } finally {
+    rmSync(tmpRoot, { recursive: true, force: true })
+  }
 })

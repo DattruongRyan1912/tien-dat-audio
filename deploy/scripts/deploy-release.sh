@@ -5,6 +5,7 @@ APP_ROOT="${APP_ROOT:-/srv/tiendataudio}"
 ENV_FILE="${ENV_FILE:-/etc/tiendataudio/tiendataudio.env}"
 AI_ENV_FILE="${AI_ENV_FILE:-$APP_ROOT/shared/runtime-ai.env}"
 GRAPH_ENV_FILE="${GRAPH_ENV_FILE:-$APP_ROOT/shared/runtime-graph.env}"
+ANALYTICS_ENV_FILE="${ANALYTICS_ENV_FILE:-$APP_ROOT/shared/runtime-analytics.env}"
 SERVICE_NAME="${SERVICE_NAME:-tiendataudio.service}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
 release_sha="${1:-}"
@@ -39,6 +40,16 @@ if [[ ! -r "$ENV_FILE" ]]; then
   echo "Runtime environment is missing: $ENV_FILE" >&2
   exit 2
 fi
+if [[ -e "$ANALYTICS_ENV_FILE" || -L "$ANALYTICS_ENV_FILE" ]]; then
+  if [[ -L "$ANALYTICS_ENV_FILE" || ! -f "$ANALYTICS_ENV_FILE" || ! -r "$ANALYTICS_ENV_FILE" ]]; then
+    echo "Analytics runtime environment must be a regular readable file: $ANALYTICS_ENV_FILE" >&2
+    exit 2
+  fi
+  if LC_ALL=C grep -Evq '^(#.*|[[:space:]]*|NEXT_PUBLIC_CLARITY_ID=([A-Za-z0-9]{6,20})?)$' "$ANALYTICS_ENV_FILE"; then
+    echo "Invalid entry in analytics runtime environment: $ANALYTICS_ENV_FILE" >&2
+    exit 2
+  fi
+fi
 
 exec 9>"$lock_file"
 if ! flock -n 9; then
@@ -63,6 +74,10 @@ write_release_env() {
     fi
     if [[ -r "$GRAPH_ENV_FILE" ]]; then
       cat "$GRAPH_ENV_FILE"
+    fi
+    if [[ -r "$ANALYTICS_ENV_FILE" ]]; then
+      printf '\n'
+      cat "$ANALYTICS_ENV_FILE"
     fi
   } > "$temporary_file"
   chmod 0600 "$temporary_file"
@@ -101,6 +116,10 @@ fi
 if [[ -r "$GRAPH_ENV_FILE" ]]; then
   # shellcheck disable=SC1090
   source "$GRAPH_ENV_FILE"
+fi
+if [[ -r "$ANALYTICS_ENV_FILE" ]]; then
+  # shellcheck disable=SC1090
+  source "$ANALYTICS_ENV_FILE"
 fi
 set +a
 export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1

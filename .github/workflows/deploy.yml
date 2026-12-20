@@ -120,6 +120,23 @@ jobs:
             "$VPS_USER@$VPS_HOST" \
             'umask 077; runtime_file=/srv/tiendataudio/shared/runtime-ai.env; temporary_file="${runtime_file}.tmp"; cat > "$temporary_file"; chmod 0600 "$temporary_file"; mv -f "$temporary_file" "$runtime_file"'
 
+      - name: Configure public analytics runtime
+        env:
+          NEXT_PUBLIC_CLARITY_ID: ${{ vars.NEXT_PUBLIC_CLARITY_ID }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          export LC_ALL=C
+          if [[ -n "$NEXT_PUBLIC_CLARITY_ID" && ! "$NEXT_PUBLIC_CLARITY_ID" =~ ^[A-Za-z0-9]{6,20}$ ]]; then
+            echo "Invalid NEXT_PUBLIC_CLARITY_ID format: expected 6-20 ASCII alphanumeric characters." >&2
+            exit 1
+          fi
+          printf 'NEXT_PUBLIC_CLARITY_ID=%s\n' "$NEXT_PUBLIC_CLARITY_ID" | ssh -i "$HOME/.ssh/tiendataudio_deploy" -p "$VPS_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" \
+            'set -eu; umask 077; runtime_file=/srv/tiendataudio/shared/runtime-analytics.env; temporary_file="${runtime_file}.tmp"; cat > "$temporary_file"; chmod 0600 "$temporary_file"; mv -f "$temporary_file" "$runtime_file"'
+
       - name: Activate and verify release
         env:
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
