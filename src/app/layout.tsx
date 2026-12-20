@@ -5,7 +5,9 @@ import ConditionalLayout from '@/components/ConditionalLayout'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { ToastProvider } from '@/components/ui/toast'
 import { buildAIReadableStructuredData } from '@/lib/seo-strategy'
+import MicrosoftClarity from '@/components/analytics/MicrosoftClarity'
 import SiteAnalytics from '@/components/analytics/SiteAnalytics'
+import { validateClarityProjectId } from '@/lib/analytics-insights'
 import { getPublicSiteSettings } from '@/lib/public-site-settings'
 import { THEME_STORAGE_KEY } from '@/lib/theme-storage'
 
@@ -47,6 +49,7 @@ export default async function RootLayout({
 }>) {
   const { seoConfig, profile } = await getPublicSiteSettings()
   const discoveryStructuredData = buildAIReadableStructuredData(seoConfig, profile)
+  const clarityProjectId = validateClarityProjectId(process.env.NEXT_PUBLIC_CLARITY_ID)
 
   return (
     <html lang="vi" data-scroll-behavior="smooth" data-theme="light" className={`${manrope.variable} light`} suppressHydrationWarning>
@@ -69,6 +72,7 @@ export default async function RootLayout({
           </ThemeProvider>
         </ToastProvider>
         <SiteAnalytics />
+        {clarityProjectId && <MicrosoftClarity projectId={clarityProjectId} />}
       </body>
     </html>
   );
