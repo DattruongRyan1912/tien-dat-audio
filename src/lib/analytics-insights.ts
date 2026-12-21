@@ -12,6 +12,54 @@ export function isAdminAnalyticsPath(path: unknown): boolean {
   return ADMIN_PATH_PATTERN.test(path.trim())
 }
 
+export const ALLOWED_DASHBOARD_DAYS = [7, 30, 90] as const
+export type DashboardDays = (typeof ALLOWED_DASHBOARD_DAYS)[number]
+
+export interface PeriodDelta {
+  delta: number
+  percent: number | null
+}
+
+export function parseDashboardDays(raw: unknown): DashboardDays {
+  if (typeof raw === 'number') {
+    return ALLOWED_DASHBOARD_DAYS.includes(raw as DashboardDays) ? (raw as DashboardDays) : 30
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (!/^(7|30|90)$/.test(trimmed)) return 30
+    return Number(trimmed) as DashboardDays
+  }
+  return 30
+}
+
+export function computePeriodDelta(current: number, previous: number): PeriodDelta {
+  const safeCurrent = Number.isFinite(current) ? current : 0
+  const safePrevious = Number.isFinite(previous) ? previous : 0
+  const delta = Number((safeCurrent - safePrevious).toFixed(1))
+  if (safePrevious === 0) {
+    return { delta, percent: null }
+  }
+  const percent = Number((((safeCurrent - safePrevious) / Math.abs(safePrevious)) * 100).toFixed(1))
+  return { delta, percent }
+}
+
+export function formatPeriodDelta(result: PeriodDelta): string {
+  const delta = Number.isFinite(result.delta) ? result.delta : 0
+  if (delta === 0) return '0'
+  const sign = delta > 0 ? '+' : ''
+  if (result.percent === null || !Number.isFinite(result.percent)) {
+    return `${sign}${delta}`
+  }
+  const pctSign = result.percent > 0 ? '+' : ''
+  return `${sign}${delta} (${pctSign}${result.percent}%)`
+}
+
+export function buildClarityRecordingsUrl(rawProjectId: unknown): string | null {
+  const id = validateClarityProjectId(rawProjectId)
+  if (!id) return null
+  return `https://clarity.microsoft.com/projects/view/${id}/recordings`
+}
+
 export function validateClarityProjectId(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   const trimmed = raw.trim()

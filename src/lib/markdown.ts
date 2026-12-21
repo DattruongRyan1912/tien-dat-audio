@@ -335,6 +335,76 @@ export function normalizeMarkdownMath(markdown: string): string {
   return working.replace(/\u0000MD_CODE_(\d+)\u0000/g, (_match, index: string) => placeholders[Number(index)] ?? '')
 }
 
+const BARE_LATEX_BRACE_RE = /\\(?:frac|sqrt|text|mathrm|mathbf|textbf|mathit|mathbb|mathcal|overline|underline)\s*[\[{]/g
+const BARE_LATEX_SYMBOL_RE = /\\(?:times|div|cdot|pm|mp|approx|equiv|neq|leq|geq|le|ge|rightarrow|leftarrow|Rightarrow|Omega|omega|alpha|beta|gamma|delta|theta|lambda|mu|pi|sigma|phi|infty)(?![A-Za-z])/g
+
+function findInlineMathClosingDollar(line: string, openIdx: number): number {
+  const next = line[openIdx + 1]
+  if (!next || /\s/.test(next) || next === '$') return -1
+  for (let j = openIdx + 1; j < line.length; j += 1) {
+    if (line[j] === '\\' && j + 1 < line.length) {
+      j += 1
+      continue
+    }
+    if (line[j] === '$') {
+      const beforeClose = line[j - 1]
+      const afterClose = line[j + 1]
+      const validClose =
+        Boolean(beforeClose) &&
+        !/\s/.test(beforeClose) &&
+        (!afterClose || !/[0-9]/.test(afterClose))
+      return validClose ? j : -1
+    }
+  }
+  return -1
+}
+
+export function detectRawLatex(markdown: string): string[] {
+  if (!markdown) return []
+
+  const withoutCode = markdown
+    .replace(FENCED_CODE_RE, '$1 ')
+    .replace(INLINE_CODE_RE, ' ')
+
+  const findings: string[] = []
+
+  const withoutBlocks = withoutCode.replace(/\$\$([\s\S]+?)\$\$/g, (match) => {
+    findings.push(match.trim())
+    return ' '
+  })
+
+  const remainingLines = withoutBlocks.split('\n').map((line) => {
+    if (!line.includes('$')) return line
+    let out = ''
+    let i = 0
+    while (i < line.length) {
+      const ch = line[i]
+      if (ch !== '$' || (i > 0 && line[i - 1] === '\\')) {
+        out += ch
+        i += 1
+        continue
+      }
+      const closeIdx = findInlineMathClosingDollar(line, i)
+      if (closeIdx === -1) {
+        out += ch
+        i += 1
+        continue
+      }
+      findings.push(line.slice(i, closeIdx + 1))
+      out += ' '
+      i = closeIdx + 1
+    }
+    return out
+  })
+
+  const nonMathText = remainingLines.join('\n')
+  const braceMatches = nonMathText.match(BARE_LATEX_BRACE_RE) ?? []
+  const symbolMatches = nonMathText.match(BARE_LATEX_SYMBOL_RE) ?? []
+  findings.push(...braceMatches, ...symbolMatches)
+
+  return findings
+}
+
 export function extractMarkdownHeadings(markdown: string): MarkdownHeading[] {
   const slugger = new GithubSlugger()
   const withoutFences = markdown.replace(FENCED_CODE_RE, '$1')

@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Bot,
+  Calculator,
   Compass,
   FileText,
   Globe,
@@ -39,6 +40,7 @@ const navSections: NavSection[] = [
     items: [
       { href: '/admin/contacts', label: 'Yêu cầu tư vấn', icon: Users },
       { href: '/admin/products', label: 'Sản phẩm', icon: Package },
+      { href: '/admin/quotes', label: 'Báo giá nhanh', icon: Calculator },
       { href: '/admin/categories', label: 'Danh mục', icon: Tags },
       { href: '/admin/brands', label: 'Thương hiệu', icon: Tags },
     ],

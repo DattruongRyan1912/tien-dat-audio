@@ -3,12 +3,12 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, ExternalLink, History, Link2, Plus, RefreshCw, Rocket, Save, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, History, Info, Link2, Plus, RefreshCw, Rocket, Save, Trash2 } from 'lucide-react'
 import MarkdownContent from '@/components/content/MarkdownContent'
 import AdminDialog from '@/components/admin/AdminDialog'
 import type { ContentFAQ, ContentPost, ContentSEOResearch, PaginatedPosts, PostRevision, PostStatus } from '@/lib/content-types'
 import type { Product } from '@/lib/data'
-import { getContentChecklist } from '@/lib/content-seo'
+import { getContentChecklist, getPostReadinessWarnings } from '@/lib/content-seo'
 import type { SEOConfig } from '@/lib/seo-types'
 import { slugify } from '@/lib/slug'
 
@@ -201,6 +201,8 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
   const primaryKeyword = config?.keywords.find((keyword) => keyword.id === post?.primaryKeywordId)
   const checklist = useMemo(() => post ? getContentChecklist(post, primaryKeyword) : [], [post, primaryKeyword])
 
+  const readinessWarnings = useMemo(() => (post ? getPostReadinessWarnings(post) : []), [post])
+
   if (loading) return <div className="p-8 text-sm text-[#858989]">Đang tải editor...</div>
   if (!post) return <div className="sonic-panel p-8"><p className="text-red-200">{message || 'Không tìm thấy bài viết.'}</p><Link href="/admin/posts" className="sonic-button sonic-button-ghost mt-5">Về danh sách</Link></div>
 
@@ -214,7 +216,7 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
       <main className="space-y-6">
         <section className="sonic-panel p-6"><div className="grid gap-4"><label className="text-xs text-[#858989]">Tiêu đề<input value={post.title} onChange={(event) => change((current) => ({ ...current, title: event.target.value, slug: current.slug || slugify(event.target.value) }))} className="sonic-input mt-2 text-lg font-bold" /></label><label className="text-xs text-[#858989]">Slug<input value={post.slug} onChange={(event) => update('slug', slugify(event.target.value))} className="sonic-input mt-2" /></label><label className="text-xs text-[#858989]">Excerpt<textarea value={post.excerpt} maxLength={500} onChange={(event) => update('excerpt', event.target.value)} className="sonic-input mt-2 min-h-24" /><span className="mt-1 block text-right text-[0.65rem] text-[#606363]">{post.excerpt.length}/500</span></label></div></section>
 
-        <section className="sonic-panel overflow-hidden"><div className="flex items-center justify-between border-b border-white/10 px-6 py-4"><div><p className="sonic-label">Markdown + GFM</p><h2 className="mt-2 font-bold">Nội dung</h2></div><div className="flex gap-2"><button type="button" onClick={() => setTab('write')} className={`px-3 py-2 text-xs ${tab === 'write' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Viết</button><button type="button" onClick={() => setTab('preview')} className={`px-3 py-2 text-xs ${tab === 'preview' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Preview</button></div></div>{tab === 'write' ? <textarea value={post.bodyMarkdown} onChange={(event) => update('bodyMarkdown', event.target.value)} className="min-h-[680px] w-full resize-y bg-[var(--surface)] p-6 font-mono text-sm leading-7 text-[var(--text)] outline-none" placeholder="## Tiêu đề phần\n\nNội dung đã được xác minh..." /> : <MarkdownContent markdown={post.bodyMarkdown} className="min-h-[680px] p-6 md:p-10" />}</section>
+        <section className="sonic-panel overflow-hidden"><div className="flex items-center justify-between border-b border-white/10 px-6 py-4"><div><p className="sonic-label">Markdown + GFM</p><h2 className="mt-2 font-bold">Nội dung</h2></div><div className="flex gap-2"><button type="button" onClick={() => setTab('write')} className={`px-3 py-2 text-xs ${tab === 'write' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Viết</button><button type="button" onClick={() => setTab('preview')} className={`px-3 py-2 text-xs ${tab === 'preview' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Preview</button></div></div>{tab === 'write' ? <textarea aria-label="Nội dung Markdown" value={post.bodyMarkdown} onChange={(event) => update('bodyMarkdown', event.target.value)} className="min-h-[680px] w-full resize-y bg-[var(--surface)] p-6 font-mono text-sm leading-7 text-[var(--text)] outline-none" placeholder="## Tiêu đề phần\n\nNội dung đã được xác minh..." /> : <MarkdownContent markdown={post.bodyMarkdown} className="min-h-[680px] p-6 md:p-10" />}</section>
 
         <section className="sonic-panel p-6"><div className="flex items-center justify-between"><div><p className="sonic-label">FAQ</p><h2 className="mt-2 font-bold">Câu hỏi hiển thị công khai</h2></div><button type="button" onClick={addFAQ} className="sonic-button sonic-button-ghost"><Plus size={15} /> Thêm FAQ</button></div><div className="mt-5 grid gap-4">{post.faqs.length === 0 ? <p className="text-sm text-[#707474]">Chưa có FAQ; schema FAQ chỉ xuất hiện khi phần này có nội dung công khai.</p> : post.faqs.map((faq) => <div key={faq.id} className="grid gap-3 border border-white/10 p-4"><div className="flex gap-3"><input value={faq.question} onChange={(event) => updateFAQ(faq.id, 'question', event.target.value)} className="sonic-input" placeholder="Câu hỏi" /><button type="button" onClick={() => update('faqs', post.faqs.filter((item) => item.id !== faq.id))} className="text-[#707474] hover:text-red-300" aria-label="Xóa FAQ"><Trash2 size={16} /></button></div><textarea value={faq.answer} onChange={(event) => updateFAQ(faq.id, 'answer', event.target.value)} className="sonic-input min-h-24" placeholder="Câu trả lời có thể kiểm chứng" /></div>)}</div></section>
 
@@ -224,6 +226,37 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
       </main>
 
       <aside className="space-y-6">
+        <section data-testid="post-readiness-warnings" className="card">
+          <p className="text-xs font-bold uppercase tracking-[0.04em] text-[var(--accent-text)]">Cảnh báo sẵn sàng SEO/GEO</p>
+          {readinessWarnings.length === 0 ? (
+            <div className="alert-banner alert-success mt-3" role="status">
+              <div className="flex items-center gap-2">
+                <Check size={15} aria-hidden="true" />
+                <span>Bài viết đã đạt các kiểm tra SEO/GEO cơ bản.</span>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-2.5">
+              {readinessWarnings.map((warning) => (
+                <div
+                  key={warning.id}
+                  data-testid={`readiness-warning-${warning.id}`}
+                  className={`alert-banner ${warning.severity === 'warning' ? 'alert-warning' : 'alert-info'}`}
+                >
+                  <div className="flex items-start gap-2">
+                    {warning.severity === 'warning' ? (
+                      <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+                    ) : (
+                      <Info size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+                    )}
+                    <span className="text-xs leading-5">{warning.message}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         <section className="sonic-panel p-5"><p className="sonic-label">Workflow</p><div className="mt-4 grid gap-4"><label className="text-xs text-[#858989]">Trạng thái<select value={post.status} onChange={(event) => update('status', event.target.value as PostStatus)} className="sonic-input mt-2"><option value="idea">Ý tưởng</option><option value="draft">Bản nháp</option><option value="review">Chờ duyệt</option><option value="scheduled">Hẹn giờ</option><option value="published">Đã xuất bản</option><option value="archived">Lưu trữ</option></select></label>{post.status === 'scheduled' && <label className="text-xs text-[#858989]">Thời điểm xuất bản<input type="datetime-local" value={toLocalDateTime(post.scheduledAt)} onChange={(event) => update('scheduledAt', event.target.value ? new Date(event.target.value).toISOString() : null)} className="sonic-input mt-2" /></label>}<label className="text-xs text-[#858989]">Danh mục<input value={post.category} onChange={(event) => update('category', event.target.value)} className="sonic-input mt-2" /></label><label className="text-xs text-[#858989]">Tác giả<input value={post.author} onChange={(event) => update('author', event.target.value)} className="sonic-input mt-2" /></label><label className="text-xs text-[#858989]">Người duyệt<input value={post.reviewer} onChange={(event) => update('reviewer', event.target.value)} className="sonic-input mt-2" /></label></div></section>
 
         <section className="sonic-panel p-5"><p className="sonic-label">Media & taxonomy</p><div className="mt-4 grid gap-4"><label className="text-xs text-[#858989]">Featured image<input value={post.featuredImage} onChange={(event) => update('featuredImage', event.target.value)} className="sonic-input mt-2" /></label><label className="text-xs text-[#858989]">Gallery — mỗi dòng một URL<textarea value={post.gallery.join('\n')} onChange={(event) => update('gallery', event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))} className="sonic-input mt-2 min-h-24" /></label><label className="text-xs text-[#858989]">Tags — phân tách bằng dấu phẩy<input value={post.tags.join(', ')} onChange={(event) => update('tags', event.target.value.split(',').map((item) => item.trim()).filter(Boolean))} className="sonic-input mt-2" /></label></div></section>

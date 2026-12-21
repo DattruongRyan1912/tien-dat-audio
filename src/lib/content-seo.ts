@@ -1,4 +1,5 @@
 import type { ContentPost } from './content-types'
+import { detectRawLatex } from './markdown'
 import type { SEOConfig, SEOKeyword } from './seo-types'
 
 export type KeywordCoverageState = 'published' | 'in_progress' | 'uncovered'
@@ -98,4 +99,59 @@ export function getContentChecklist(post: ContentPost, keyword?: SEOKeyword) {
     { id: 'research', label: 'Có SEO research: ngày, intent và nguồn/quan sát SERP', pass: Boolean(post.seoResearch.researchedAt && post.seoResearch.primaryKeyword && post.seoResearch.primaryIntent && (post.seoResearch.sourceCount > 0 || post.seoResearch.serpObservations.length > 0)) },
     { id: 'reviewer', label: 'Có người kiểm duyệt nội dung', pass: Boolean(post.reviewer) },
   ]
+}
+
+export interface PostReadinessWarning {
+  id: 'raw-latex' | 'meta-title' | 'meta-description' | 'missing-related-products' | 'missing-faqs'
+  severity: 'warning' | 'info'
+  message: string
+}
+
+export function getPostReadinessWarnings(post: ContentPost): PostReadinessWarning[] {
+  const warnings: PostReadinessWarning[] = []
+  const latexHits = detectRawLatex(post.bodyMarkdown || '')
+  if (latexHits.length > 0) {
+    warnings.push({
+      id: 'raw-latex',
+      severity: 'warning',
+      message: `Phát hiện ${latexHits.length} biểu thức LaTeX thô trong nội dung. Hãy chuyển sang ký tự Unicode sạch (ví dụ m², Ω, ×).`,
+    })
+  }
+
+  const metaTitleLen = (post.seo?.metaTitle || '').trim().length
+  if (metaTitleLen < 20 || metaTitleLen > 65) {
+    warnings.push({
+      id: 'meta-title',
+      severity: 'warning',
+      message: `Meta title hiện dài ${metaTitleLen} ký tự (nên từ 20–65 ký tự).`,
+    })
+  }
+
+  const metaDescLen = (post.seo?.metaDescription || '').trim().length
+  if (metaDescLen < 80 || metaDescLen > 165) {
+    warnings.push({
+      id: 'meta-description',
+      severity: 'warning',
+      message: `Meta description hiện dài ${metaDescLen} ký tự (nên từ 80–165 ký tự).`,
+    })
+  }
+
+  if (!post.relatedProductIds || post.relatedProductIds.length === 0) {
+    warnings.push({
+      id: 'missing-related-products',
+      severity: 'info',
+      message: 'Chưa gắn sản phẩm liên quan (CTA chuyển đổi sẽ dùng sản phẩm tự động bù).',
+    })
+  }
+
+  const hasValidFaq = Array.isArray(post.faqs) && post.faqs.some((faq) => faq.question.trim().length > 0 && faq.answer.trim().length > 0)
+  if (!hasValidFaq) {
+    warnings.push({
+      id: 'missing-faqs',
+      severity: 'info',
+      message: 'Chưa có FAQ hợp lệ (chưa kích hoạt schema FAQPage cho bài viết).',
+    })
+  }
+
+  return warnings
 }

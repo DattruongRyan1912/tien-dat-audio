@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getProducts } from '@/lib/catalog'
 import { requireAdmin, unauthorizedResponse } from '@/lib/admin-guard'
+import { MAX_PRODUCT_PRICE, resolveProductUpdateSlug, validateProductUpdatePayload } from '@/lib/admin-products-policy'
 import { createProduct, deleteProduct, getProductSlugById, updateProduct } from '@/lib/admin-repository'
 import { recordAdminAuditLog } from '@/lib/audit-log'
 import { refreshProductDiscovery } from '@/lib/catalog-publishing'
@@ -18,13 +19,29 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const session = await requireAdmin()
   if (!session) return unauthorizedResponse()
+
+  let body: Record<string, unknown>
   try {
-    const body = await request.json() as Record<string, unknown>
-    const name = String(body.name || '').trim()
-    if (!name || !body.category_id || !body.brand_id) {
-      return NextResponse.json({ error: 'Tên, danh mục và thương hiệu là bắt buộc' }, { status: 400 })
+    const parsed = await request.json()
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ error: 'Dữ liệu sản phẩm không hợp lệ' }, { status: 400 })
     }
-    const data = await createProduct({ ...body, name, slug: String(body.slug || slugify(name)) })
+    body = parsed as Record<string, unknown>
+  } catch {
+    return NextResponse.json({ error: 'JSON không hợp lệ' }, { status: 400 })
+  }
+
+  const name = String(body.name || '').trim()
+  if (!name || !body.category_id || !body.brand_id) {
+    return NextResponse.json({ error: 'Tên, danh mục và thương hiệu là bắt buộc' }, { status: 400 })
+  }
+  const priceValue = Number(body.price)
+  if (!Number.isFinite(priceValue) || priceValue < 0 || priceValue > MAX_PRODUCT_PRICE) {
+    return NextResponse.json({ error: `Giá sản phẩm phải là số từ 0 đến ${MAX_PRODUCT_PRICE.toLocaleString('vi-VN')}` }, { status: 400 })
+  }
+
+  try {
+    const data = await createProduct({ ...body, name, price: priceValue, slug: String(body.slug || slugify(name)) })
     await refreshProductDiscovery(data.slug)
     await recordAdminAuditLog({
       actor: session.username,
@@ -44,12 +61,30 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   const session = await requireAdmin()
   if (!session) return unauthorizedResponse()
+
+  const id = new URL(request.url).searchParams.get('id')?.trim()
+  if (!id) return NextResponse.json({ error: 'Thiếu product id' }, { status: 400 })
+
+  let rawBody: unknown
   try {
-    const id = new URL(request.url).searchParams.get('id')
-    if (!id) return NextResponse.json({ error: 'Thiếu product id' }, { status: 400 })
-    const body = await request.json() as Record<string, unknown>
+    rawBody = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'JSON không hợp lệ' }, { status: 400 })
+  }
+
+  const validation = validateProductUpdatePayload(rawBody)
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: 400 })
+  }
+
+  try {
     const previousSlug = await getProductSlugById(id)
-    const data = await updateProduct(id, { ...body, slug: String(body.slug || slugify(String(body.name || ''))) })
+    const nextSlug = resolveProductUpdateSlug({
+      bodySlug: validation.patch.slug,
+      bodyName: validation.patch.name,
+      previousSlug,
+    })
+    const data = await updateProduct(id, { ...validation.patch, slug: nextSlug })
     if (!data) return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 })
     await refreshProductDiscovery(data.slug, previousSlug)
     await recordAdminAuditLog({

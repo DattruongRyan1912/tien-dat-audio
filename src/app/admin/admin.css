@@ -1251,4 +1251,30 @@
       display: none;
     }
   }
+
+  @media print {
+    .admin-ui-scope .admin-sidebar,
+    .admin-ui-scope .admin-topbar,
+    .admin-ui-scope .admin-backdrop,
+    .admin-ui-scope .toast-region,
+    .admin-ui-scope .admin-no-print {
+      display: none !important;
+    }
+
+    .admin-ui-scope .admin-main-wrap {
+      margin-left: 0 !important;
+    }
+
+    .admin-ui-scope .admin-content {
+      max-width: none !important;
+      padding: 0 !important;
+    }
+
+    .admin-ui-scope .quote-print-sheet {
+      border: none !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      background: #ffffff !important;
+    }
+  }
 }

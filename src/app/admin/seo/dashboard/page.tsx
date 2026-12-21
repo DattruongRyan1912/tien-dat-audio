@@ -1,6 +1,13 @@
 import Link from 'next/link'
-import { ArrowUpRight } from 'lucide-react'
-import { computePercentage, formatDurationSeconds } from '@/lib/analytics-insights'
+import { ArrowUpRight, ExternalLink } from 'lucide-react'
+import {
+  ALLOWED_DASHBOARD_DAYS,
+  buildClarityRecordingsUrl,
+  computePercentage,
+  formatDurationSeconds,
+  formatPeriodDelta,
+  parseDashboardDays,
+} from '@/lib/analytics-insights'
 import { getGrowthDashboard } from '@/lib/analytics-repository'
 import { getProducts } from '@/lib/catalog'
 import { listAllContentPosts } from '@/lib/content-repository'
@@ -9,9 +16,20 @@ import { getSEOConfig } from '@/lib/seo-strategy'
 
 export const dynamic = 'force-dynamic'
 
-export default async function SEODashboard() {
+export default async function SEODashboard({
+  searchParams,
+}: {
+  searchParams?: Promise<{ days?: string | string[] }>
+}) {
+  const resolvedParams = searchParams ? await searchParams : {}
+  const rawDays = Array.isArray(resolvedParams?.days) ? resolvedParams.days[0] : resolvedParams?.days
+  const days = parseDashboardDays(rawDays)
+
+  const clarityEnvKey = ['NEXT', 'PUBLIC', 'CLARITY', 'ID'].join('_')
+  const clarityUrl = buildClarityRecordingsUrl(process.env[clarityEnvKey])
+
   const [growth, posts, products, config] = await Promise.all([
-    getGrowthDashboard(30),
+    getGrowthDashboard(days),
     listAllContentPosts(),
     getProducts({ limit: 500 }),
     getSEOConfig(),
@@ -23,12 +41,32 @@ export default async function SEODashboard() {
   const publishedArticles = posts.filter((post) => post.status === 'published').length
 
   const kpiCards = [
-    { label: 'Phiên truy cập / 30d', value: String(growth.sessions) },
-    { label: 'Ý định liên hệ', value: `${growth.contactIntentRate}%`, note: `${growth.contactIntentSessions} phiên` },
-    { label: 'Lượt bấm Zalo', value: String(growth.zaloClicks) },
-    { label: 'Lượt bấm gọi điện', value: String(growth.phoneClicks) },
+    {
+      label: `Phiên truy cập / ${days}d`,
+      value: String(growth.sessions),
+      note: `${formatPeriodDelta(growth.comparison.deltas.sessions)} vs kỳ trước`,
+    },
+    {
+      label: 'Ý định liên hệ',
+      value: `${growth.contactIntentRate}%`,
+      note: `${growth.contactIntentSessions} phiên · ${formatPeriodDelta(growth.comparison.deltas.contactIntentRate)}`,
+    },
+    {
+      label: 'Lượt bấm Zalo',
+      value: String(growth.zaloClicks),
+      note: `${formatPeriodDelta(growth.comparison.deltas.zaloClicks)} vs kỳ trước`,
+    },
+    {
+      label: 'Lượt bấm gọi điện',
+      value: String(growth.phoneClicks),
+      note: `${formatPeriodDelta(growth.comparison.deltas.phoneClicks)} vs kỳ trước`,
+    },
     { label: 'Lượt chỉ đường', value: String(growth.mapClicks) },
-    { label: 'Lead form / 30d', value: String(growth.leads), note: `${growth.conversionRate}% / phiên` },
+    {
+      label: `Lead form / ${days}d`,
+      value: String(growth.leads),
+      note: `${growth.conversionRate}% / phiên · ${formatPeriodDelta(growth.comparison.deltas.leads)}`,
+    },
     { label: 'Thời gian đọc TB', value: formatDurationSeconds(growth.avgEngagedSeconds) },
     { label: 'Chia sẻ bài viết', value: String(growth.socialShares) },
     { label: 'Lượt xem bài viết', value: String(growth.articleViews), note: `${growth.articleCTAs} CTA` },
@@ -55,10 +93,22 @@ export default async function SEODashboard() {
         <div className="min-w-0">
           <h1 className="page-title">Bảng điều khiển chuyển đổi</h1>
           <p className="page-subtitle">
-            Tổng hợp hành vi 30 ngày gần nhất từ MongoDB (không tính trang quản trị).
+            Tổng hợp hành vi {days} ngày gần nhất từ MongoDB (không tính trang quản trị), kèm so sánh kỳ trước.
           </p>
         </div>
         <div className="page-actions">
+          {clarityUrl && (
+            <a
+              data-testid="dashboard-clarity-link"
+              href={clarityUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+            >
+              <span>Mở Clarity Recordings</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          )}
           <Link href="/admin/seo/strategy" className="btn btn-primary">
             <span>Mở keyword map</span>
             <ArrowUpRight size={15} aria-hidden="true" />
@@ -66,13 +116,30 @@ export default async function SEODashboard() {
         </div>
       </div>
 
+      {/* Period switcher */}
+      <nav className="tab-strip" aria-label="Chọn khoảng thời gian thống kê">
+        {ALLOWED_DASHBOARD_DAYS.map((period) => {
+          const active = period === days
+          return (
+            <Link
+              key={period}
+              href={`/admin/seo/dashboard?days=${period}`}
+              aria-current={active ? 'page' : undefined}
+              className={`tab-pill no-underline${active ? ' active' : ''}`}
+            >
+              <span>{period} ngày</span>
+            </Link>
+          )
+        })}
+      </nav>
+
       {/* Primary Behavior & Conversion KPIs */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Chỉ số chuyển đổi 30 ngày">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={`Chỉ số chuyển đổi ${days} ngày`}>
         {kpiCards.map((card) => (
           <div key={card.label} className="stat-card">
             <p className="stat-value tabular-nums">{card.value}</p>
             <p className="stat-label">{card.label}</p>
-            {card.note && <p className="stat-subtext tabular-nums">{card.note}</p>}
+            {card.note && <p className="stat-subtext break-words tabular-nums">{card.note}</p>}
           </div>
         ))}
       </section>
@@ -151,7 +218,7 @@ export default async function SEODashboard() {
             </div>
           ) : (
             <p className="px-5 py-8 text-sm text-[var(--muted)]">
-              Chưa có phiên truy cập được ghi nhận trong 30 ngày gần nhất.
+              Chưa có phiên truy cập được ghi nhận trong {days} ngày gần nhất.
             </p>
           )}
         </section>
@@ -192,7 +259,7 @@ export default async function SEODashboard() {
           </div>
         ) : (
           <p className="px-5 py-8 text-sm text-[var(--muted)]">
-            Chưa có event trang công khai nào trong 30 ngày gần nhất.
+            Chưa có event trang công khai nào trong {days} ngày gần nhất.
           </p>
         )}
       </section>
@@ -247,7 +314,7 @@ export default async function SEODashboard() {
             </div>
           ) : (
             <p className="px-5 py-8 text-sm text-[var(--muted)]">
-              Chưa có event bài viết trong 30 ngày gần nhất.
+              Chưa có event bài viết trong {days} ngày gần nhất.
             </p>
           )}
         </section>
@@ -298,7 +365,7 @@ export default async function SEODashboard() {
             </div>
           ) : (
             <p className="px-5 py-8 text-sm text-[var(--muted)]">
-              Chưa có event sản phẩm trong 30 ngày gần nhất.
+              Chưa có event sản phẩm trong {days} ngày gần nhất.
             </p>
           )}
         </section>

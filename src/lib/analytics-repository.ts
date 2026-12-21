@@ -2,6 +2,10 @@ import {
   aggregateTrafficSources,
   classifyTrafficSource,
   computePercentage,
+  computePeriodDelta,
+  parseDashboardDays,
+  type DashboardDays,
+  type PeriodDelta,
   type TrafficSourceRow,
 } from './analytics-insights'
 import { CONTACT_INTENT_EVENT_TYPES, type AnalyticsEventInput } from './analytics-types'
@@ -41,7 +45,7 @@ function resolveSiteHost(): string {
 }
 
 export interface GrowthDashboardData {
-  days: number
+  days: DashboardDays
   sessions: number
   leads: number
   articleViews: number
@@ -61,10 +65,27 @@ export interface GrowthDashboardData {
   topProducts: Array<{ productId: string; views: number; ctas: number; zaloClicks: number }>
   topSources: TrafficSourceRow[]
   topPaths: Array<{ path: string; views: number; intentEvents: number; scroll50: number; scroll100: number; avgEngagedSeconds: number }>
+  comparison: {
+    previousSessions: number
+    previousLeads: number
+    previousZaloClicks: number
+    previousPhoneClicks: number
+    previousContactIntentSessions: number
+    previousContactIntentRate: number
+    deltas: {
+      sessions: PeriodDelta
+      leads: PeriodDelta
+      zaloClicks: PeriodDelta
+      phoneClicks: PeriodDelta
+      contactIntentRate: PeriodDelta
+    }
+  }
 }
 
-export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData> {
+export async function getGrowthDashboard(daysInput: number = 30): Promise<GrowthDashboardData> {
+  const days = parseDashboardDays(daysInput)
   if (!hasMongoConfig()) {
+    const emptyDelta: PeriodDelta = { delta: 0, percent: null }
     return {
       days,
       sessions: 0,
@@ -86,11 +107,29 @@ export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData
       topProducts: [],
       topSources: [],
       topPaths: [],
+      comparison: {
+        previousSessions: 0,
+        previousLeads: 0,
+        previousZaloClicks: 0,
+        previousPhoneClicks: 0,
+        previousContactIntentSessions: 0,
+        previousContactIntentRate: 0,
+        deltas: {
+          sessions: emptyDelta,
+          leads: emptyDelta,
+          zaloClicks: emptyDelta,
+          phoneClicks: emptyDelta,
+          contactIntentRate: emptyDelta,
+        },
+      },
     }
   }
   const db = await getDb()
-  const since = new Date(Date.now() - days * 86_400_000).toISOString()
+  const nowMs = Date.now()
+  const since = new Date(nowMs - days * 86_400_000).toISOString()
+  const prevSince = new Date(nowMs - 2 * days * 86_400_000).toISOString()
   const eventMatch = { createdAt: { $gte: since }, path: { $not: ADMIN_PATH_REGEX } }
+  const prevEventMatch = { createdAt: { $gte: prevSince, $lt: since }, path: { $not: ADMIN_PATH_REGEX } }
   const intentTypes = [...CONTACT_INTENT_EVENT_TYPES]
 
   const [
@@ -104,6 +143,10 @@ export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData
     productRows,
     sourceRows,
     pathRows,
+    prevCounts,
+    prevSessionIds,
+    prevIntentSessionIds,
+    prevLeads,
   ] = await Promise.all([
     db.collection('analytics_events').aggregate([
       { $match: eventMatch },
@@ -157,6 +200,13 @@ export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData
       { $sort: { views: -1, intentEvents: -1 } },
       { $limit: 10 },
     ]).toArray(),
+    db.collection('analytics_events').aggregate([
+      { $match: { ...prevEventMatch, type: { $in: ['zalo_click', 'phone_click'] } } },
+      { $group: { _id: '$type', count: { $sum: 1 } } },
+    ]).toArray(),
+    db.collection('analytics_events').distinct('sessionId', prevEventMatch),
+    db.collection('analytics_events').distinct('sessionId', { ...prevEventMatch, type: { $in: intentTypes } }),
+    db.collection('leads').countDocuments({ createdAt: { $gte: prevSince, $lt: since }, status: { $ne: 'archived' } }),
   ])
 
   const countMap = new Map(counts.map((item) => [String(item._id), Number(item.count)]))
@@ -207,6 +257,16 @@ export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData
 
   const sessions = sessionIds.length
   const contactIntentSessions = intentSessionIds.length
+  const contactIntentRate = computePercentage(contactIntentSessions, sessions)
+  const phoneClicks = countMap.get('phone_click') || 0
+  const zaloClicks = countMap.get('zalo_click') || 0
+
+  const prevCountMap = new Map(prevCounts.map((item) => [String(item._id), Number(item.count)]))
+  const previousSessions = prevSessionIds.length
+  const previousContactIntentSessions = prevIntentSessionIds.length
+  const previousContactIntentRate = computePercentage(previousContactIntentSessions, previousSessions)
+  const previousZaloClicks = prevCountMap.get('zalo_click') || 0
+  const previousPhoneClicks = prevCountMap.get('phone_click') || 0
 
   return {
     days,
@@ -216,12 +276,12 @@ export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData
     articleCTAs: countMap.get('article_cta') || 0,
     productViews: countMap.get('product_view') || 0,
     productCTAs: countMap.get('product_cta') || 0,
-    phoneClicks: countMap.get('phone_click') || 0,
-    zaloClicks: countMap.get('zalo_click') || 0,
+    phoneClicks,
+    zaloClicks,
     mapClicks: countMap.get('map_click') || 0,
     socialShares: countMap.get('social_share') || 0,
     contactIntentSessions,
-    contactIntentRate: computePercentage(contactIntentSessions, sessions),
+    contactIntentRate,
     conversionRate: computePercentage(leads, sessions),
     avgEngagedSeconds: engagedStats[0]?.avgSeconds ? Math.round(Number(engagedStats[0].avgSeconds)) : 0,
     scrollFunnel: {
@@ -234,5 +294,20 @@ export async function getGrowthDashboard(days = 30): Promise<GrowthDashboardData
     topProducts: Array.from(productMap.values()).sort((a, b) => b.views - a.views || b.zaloClicks - a.zaloClicks).slice(0, 10),
     topSources,
     topPaths,
+    comparison: {
+      previousSessions,
+      previousLeads: prevLeads,
+      previousZaloClicks,
+      previousPhoneClicks,
+      previousContactIntentSessions,
+      previousContactIntentRate,
+      deltas: {
+        sessions: computePeriodDelta(sessions, previousSessions),
+        leads: computePeriodDelta(leads, prevLeads),
+        zaloClicks: computePeriodDelta(zaloClicks, previousZaloClicks),
+        phoneClicks: computePeriodDelta(phoneClicks, previousPhoneClicks),
+        contactIntentRate: computePeriodDelta(contactIntentRate, previousContactIntentRate),
+      },
+    },
   }
 }
