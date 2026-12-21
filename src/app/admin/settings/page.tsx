@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowUpRight, Bell, Database, KeyRound, LineChart, ServerCog } from 'lucide-react'
 import AdminBusinessProfileManager from '@/components/admin/AdminBusinessProfileManager'
+import AdminSystemHealthCard from '@/components/admin/AdminSystemHealthCard'
 
 const ENV_GROUPS = [
   {
@@ -54,6 +55,8 @@ export default function AdminSettingsPage() {
       </div>
 
       <AdminBusinessProfileManager />
+
+      <AdminSystemHealthCard />
 
       <section className="card mt-6">
         <div className="card-header">

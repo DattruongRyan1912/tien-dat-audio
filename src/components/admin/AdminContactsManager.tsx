@@ -1,10 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Eye, Phone, RefreshCw, RotateCcw, Search } from 'lucide-react'
+import { Archive, ExternalLink, Eye, Phone, RefreshCw, RotateCcw, Save, Search } from 'lucide-react'
 import AdminDialog from '@/components/admin/AdminDialog'
 import { useAdminToast } from '@/components/admin/AdminToastProvider'
-import { countDuplicateLeadPhones, filterAdminLeads, sanitizeContactPhone } from '@/lib/admin-ui-helpers'
+import {
+  countDuplicateLeadPhones,
+  filterAdminLeads,
+  isLeadSlaOverdue,
+  sanitizeContactPhone,
+} from '@/lib/admin-ui-helpers'
 
 type Lead = {
   id: string
@@ -14,6 +19,7 @@ type Lead = {
   interest?: string
   budget?: string
   message?: string
+  internalNote?: string
   status?: string
   createdAt: string
   source?: string
@@ -44,7 +50,13 @@ export default function AdminContactsManager() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
+  const [noteDraft, setNoteDraft] = useState('')
+  const [savingNote, setSavingNote] = useState(false)
   const [updatingId, setUpdatingId] = useState('')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [confirmBulkArchive, setConfirmBulkArchive] = useState(false)
+  const [bulkArchiving, setBulkArchiving] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -56,6 +68,8 @@ export default function AdminContactsManager() {
       }
       const data = (await response.json()) as { data?: Lead[] }
       setLeads(Array.isArray(data.data) ? data.data : [])
+      setNowMs(Date.now())
+      setSelectedIds([])
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Không thể tải danh sách yêu cầu tư vấn.')
     } finally {
@@ -69,21 +83,50 @@ export default function AdminContactsManager() {
 
   const duplicateCounts = useMemo(() => countDuplicateLeadPhones(leads), [leads])
   const filteredLeads = useMemo(
-    () => filterAdminLeads(leads, { status: statusFilter, search }),
-    [leads, search, statusFilter],
+    () => filterAdminLeads(leads, { status: statusFilter, search, nowMs }),
+    [leads, nowMs, search, statusFilter],
   )
 
   const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: leads.length }
+    const counts: Record<string, number> = { all: leads.length, sla_overdue: 0 }
     for (const st of STATUSES) {
       counts[st.value] = 0
     }
     for (const lead of leads) {
       const key = lead.status || 'new'
       counts[key] = (counts[key] ?? 0) + 1
+      if (isLeadSlaOverdue(lead.createdAt, key, nowMs)) {
+        counts.sla_overdue += 1
+      }
     }
     return counts
-  }, [leads])
+  }, [leads, nowMs])
+
+  const visibleIds = useMemo(() => filteredLeads.map((lead) => lead.id), [filteredLeads])
+  const visibleIdSet = useMemo(() => new Set(visibleIds), [visibleIds])
+  const visibleSelectedIds = useMemo(
+    () => selectedIds.filter((id) => visibleIdSet.has(id)),
+    [selectedIds, visibleIdSet],
+  )
+  const bulkOverLimit = visibleSelectedIds.length > 50
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id))
+
+  function toggleRow(id: string) {
+    setSelectedIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  function toggleSelectAllVisible() {
+    if (allVisibleSelected) {
+      setSelectedIds((current) => current.filter((id) => !visibleIds.includes(id)))
+    } else {
+      setSelectedIds((current) => Array.from(new Set([...current, ...visibleIds])))
+    }
+  }
+
+  function openDetail(lead: Lead) {
+    setSelectedLead(lead)
+    setNoteDraft(lead.internalNote || '')
+  }
 
   async function updateStatus(id: string, status: string) {
     setUpdatingId(id)
@@ -106,6 +149,68 @@ export default function AdminContactsManager() {
       toast.error(msg)
     } finally {
       setUpdatingId('')
+    }
+  }
+
+  async function saveInternalNote() {
+    if (!selectedLead) return
+    setSavingNote(true)
+    setErrorMessage('')
+    try {
+      const trimmed = noteDraft.trim()
+      const response = await fetch('/api/admin/contacts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: selectedLead.id, internalNote: trimmed }),
+      })
+      const data = (await response.json()) as { error?: string }
+      if (!response.ok) {
+        throw new Error(data.error || 'Không thể lưu ghi chú nội bộ.')
+      }
+      setLeads((current) =>
+        current.map((item) => (item.id === selectedLead.id ? { ...item, internalNote: trimmed } : item)),
+      )
+      setSelectedLead((current) => (current ? { ...current, internalNote: trimmed } : current))
+      setNoteDraft(trimmed)
+      toast.success('Đã lưu ghi chú chăm sóc nội bộ.')
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Không thể lưu ghi chú nội bộ.'
+      setErrorMessage(msg)
+      toast.error(msg)
+    } finally {
+      setSavingNote(false)
+    }
+  }
+
+  async function handleBulkArchive() {
+    if (visibleSelectedIds.length === 0 || visibleSelectedIds.length > 50) return
+    setBulkArchiving(true)
+    setErrorMessage('')
+    try {
+      const targetIds = [...visibleSelectedIds]
+      const response = await fetch('/api/admin/contacts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: targetIds, status: 'archived' }),
+      })
+      const data = (await response.json()) as { modifiedCount?: number; error?: string }
+      if (!response.ok) {
+        throw new Error(data.error || 'Không thể lưu trữ hàng loạt yêu cầu.')
+      }
+      const archivedSet = new Set(targetIds)
+      setLeads((current) =>
+        current.map((item) => (archivedSet.has(item.id) ? { ...item, status: 'archived' } : item)),
+      )
+      setSelectedLead((current) => (current && archivedSet.has(current.id) ? { ...current, status: 'archived' } : current))
+      setSelectedIds((current) => current.filter((id) => !archivedSet.has(id)))
+      setConfirmBulkArchive(false)
+      toast.success(`Đã lưu trữ ${data.modifiedCount ?? archivedSet.size} yêu cầu tư vấn.`)
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Không thể lưu trữ hàng loạt.'
+      setErrorMessage(msg)
+      toast.error(msg)
+    } finally {
+      setBulkArchiving(false)
     }
   }
 
@@ -139,19 +244,30 @@ export default function AdminContactsManager() {
         </div>
       )}
 
-      <div className="tab-strip" role="tablist" aria-label="Lọc theo trạng thái lead">
+      <div className="tab-strip" role="group" aria-label="Lọc theo trạng thái lead">
         <button
           type="button"
+          aria-pressed={statusFilter === 'all'}
           className={`tab-pill${statusFilter === 'all' ? ' active' : ''}`}
           onClick={() => setStatusFilter('all')}
         >
           <span>Tất cả</span>
           <span className="tabular-nums">({statusCounts.all || 0})</span>
         </button>
+        <button
+          type="button"
+          aria-pressed={statusFilter === 'sla_overdue'}
+          className={`tab-pill${statusFilter === 'sla_overdue' ? ' active' : ''}`}
+          onClick={() => setStatusFilter('sla_overdue')}
+        >
+          <span>Quá hạn SLA</span>
+          <span className="tabular-nums">({statusCounts.sla_overdue || 0})</span>
+        </button>
         {STATUSES.map((st) => (
           <button
             key={st.value}
             type="button"
+            aria-pressed={statusFilter === st.value}
             className={`tab-pill${statusFilter === st.value ? ' active' : ''}`}
             onClick={() => setStatusFilter(st.value)}
           >
@@ -175,7 +291,7 @@ export default function AdminContactsManager() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="input input-with-icon"
-              placeholder="Tìm tên, SĐT, email, nhu cầu..."
+              placeholder="Tìm tên, SĐT, email, nhu cầu, ghi chú..."
             />
           </div>
         </div>
@@ -186,6 +302,37 @@ export default function AdminContactsManager() {
           </button>
         )}
       </div>
+
+      {visibleSelectedIds.length > 0 && (
+        <div className="bulk-bar" role="status" aria-live="polite">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-[var(--accent-text)] tabular-nums">
+              Đã chọn {visibleSelectedIds.length} yêu cầu
+            </span>
+            {bulkOverLimit && (
+              <span className="badge badge-danger">Tối đa 50 yêu cầu mỗi lần</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedIds((current) => current.filter((id) => !visibleIdSet.has(id)))}
+              className="btn btn-secondary btn-sm"
+            >
+              Bỏ chọn
+            </button>
+            <button
+              type="button"
+              disabled={bulkOverLimit}
+              onClick={() => setConfirmBulkArchive(true)}
+              className="btn btn-danger-outline btn-sm"
+            >
+              <Archive size={14} aria-hidden="true" />
+              <span>Lưu trữ đã chọn</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="state-card">
@@ -211,6 +358,14 @@ export default function AdminContactsManager() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th style={{ width: '40px' }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn tất cả lead đang hiển thị"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAllVisible}
+                  />
+                </th>
                 <th>Khách hàng</th>
                 <th>Nhu cầu &amp; lời nhắn</th>
                 <th>Nguồn &amp; ngày gửi</th>
@@ -222,6 +377,7 @@ export default function AdminContactsManager() {
               {filteredLeads.map((lead) => {
                 const phoneInfo = sanitizeContactPhone(lead.phone)
                 const dupCount = phoneInfo.normalized ? duplicateCounts.get(phoneInfo.normalized) ?? 0 : 0
+                const slaOverdue = isLeadSlaOverdue(lead.createdAt, lead.status, nowMs)
                 const meta = statusMeta(lead.status)
                 const attributionLabel = lead.attribution?.articleId
                   ? `article:${lead.attribution.articleId}`
@@ -234,8 +390,21 @@ export default function AdminContactsManager() {
                 return (
                   <tr key={lead.id}>
                     <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Chọn ${lead.name}`}
+                        checked={selectedIds.includes(lead.id)}
+                        onChange={() => toggleRow(lead.id)}
+                      />
+                    </td>
+                    <td>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-[var(--text)]">{lead.name}</span>
+                        {slaOverdue && (
+                          <span data-testid="sla-overdue-badge" className="badge badge-danger">
+                            Quá hạn SLA
+                          </span>
+                        )}
                         {dupCount >= 2 && (
                           <span data-testid="duplicate-phone-badge" className="badge badge-warning">
                             Trùng SĐT ({dupCount})
@@ -274,6 +443,11 @@ export default function AdminContactsManager() {
                           {lead.message}
                         </p>
                       )}
+                      {lead.internalNote && (
+                        <p className="mt-1 max-w-md line-clamp-1 text-xs font-medium text-[var(--accent-text)]">
+                          Ghi chú: {lead.internalNote}
+                        </p>
+                      )}
                     </td>
                     <td>
                       <p className="text-xs font-medium tabular-nums text-[var(--text)]">
@@ -307,7 +481,7 @@ export default function AdminContactsManager() {
                           type="button"
                           className="btn-icon"
                           aria-label={`Chi tiết ${lead.name}`}
-                          onClick={() => setSelectedLead(lead)}
+                          onClick={() => openDetail(lead)}
                         >
                           <Eye size={15} aria-hidden="true" />
                         </button>
@@ -372,6 +546,32 @@ export default function AdminContactsManager() {
               </p>
             </div>
 
+            <div className="field">
+              <label htmlFor="lead-internal-note" className="field-label">
+                Ghi chú chăm sóc nội bộ
+              </label>
+              <textarea
+                id="lead-internal-note"
+                className="textarea"
+                maxLength={1000}
+                value={noteDraft}
+                onChange={(event) => setNoteDraft(event.target.value)}
+                placeholder="Ghi lịch hẹn gọi lại, cấu hình đã báo giá hoặc lý do lưu trữ..."
+              />
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="field-hint tabular-nums">{noteDraft.trim().length}/1000 ký tự</span>
+                <button
+                  type="button"
+                  disabled={savingNote}
+                  onClick={() => void saveInternalNote()}
+                  className="btn btn-secondary btn-sm"
+                >
+                  <Save size={14} aria-hidden="true" />
+                  <span>{savingNote ? 'Đang lưu...' : 'Lưu ghi chú'}</span>
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
                 {selectedPhone?.telHref && (
@@ -413,6 +613,18 @@ export default function AdminContactsManager() {
           </div>
         )}
       </AdminDialog>
+
+      <AdminDialog
+        open={confirmBulkArchive}
+        title="Lưu trữ các yêu cầu đã chọn?"
+        description={`Chuyển ${visibleSelectedIds.length} yêu cầu tư vấn sang trạng thái Lưu trữ. Bạn vẫn có thể lọc lại sau.`}
+        tone="danger"
+        confirmLabel="Lưu trữ"
+        cancelLabel="Hủy"
+        busy={bulkArchiving}
+        onConfirm={() => void handleBulkArchive()}
+        onClose={() => !bulkArchiving && setConfirmBulkArchive(false)}
+      />
     </div>
   )
 }

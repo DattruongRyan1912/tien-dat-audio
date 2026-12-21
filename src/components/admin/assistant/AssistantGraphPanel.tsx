@@ -36,23 +36,29 @@ export default function AssistantGraphPanel() {
   useEffect(() => { void load() }, [])
 
   async function action(value: 'verify' | 'sync' | 'rebuild', confirmed = false) {
+    if (working) return
     if (value === 'rebuild' && !confirmed) {
       setConfirmRebuild(true)
       return
     }
-    setConfirmRebuild(false)
     setWorking(value)
     setMessage('')
-    const response = await fetch('/api/admin/assistant/graph', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: value, ...(value === 'rebuild' ? { confirmation: 'REBUILD_PROJECTION' } : {}) }) })
-    const result = await response.json() as { data?: GraphVerification | { verification?: GraphVerification; processed?: number }; code?: string }
-    if (response.ok && result.data) {
-      const data = result.data
-      if ('verification' in data && data.verification) setVerification(data.verification)
-      else if ('mongoCounts' in data) setVerification(data)
-      setMessage(value === 'sync' && 'processed' in data ? `Đã xử lý ${data.processed || 0} outbox item.` : `Đã hoàn tất ${value}.`)
-      await load()
-    } else setMessage(result.code || 'Không thể thực hiện thao tác graph.')
-    setWorking('')
+    try {
+      const response = await fetch('/api/admin/assistant/graph', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: value, ...(value === 'rebuild' ? { confirmation: 'REBUILD_PROJECTION' } : {}) }) })
+      const result = await response.json() as { data?: GraphVerification | { verification?: GraphVerification; processed?: number }; code?: string }
+      if (response.ok && result.data) {
+        const data = result.data
+        if ('verification' in data && data.verification) setVerification(data.verification)
+        else if ('mongoCounts' in data) setVerification(data)
+        setMessage(value === 'sync' && 'processed' in data ? `Đã xử lý ${data.processed || 0} outbox item.` : `Đã hoàn tất ${value}.`)
+        await load()
+      } else setMessage(result.code || 'Không thể thực hiện thao tác graph.')
+    } catch {
+      setMessage('Lỗi kết nối khi thực hiện thao tác graph.')
+    } finally {
+      if (value === 'rebuild') setConfirmRebuild(false)
+      setWorking('')
+    }
   }
 
   return <div><div><p className="sonic-label">Optional projection / fail-soft</p><h2 className="mt-3 text-3xl font-bold tracking-[-0.05em]">Knowledge Graph.</h2><p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--sonic-muted)]">MongoDB luôn là source of truth. Graph chỉ được truy vấn bằng template cố định; khi Neo4j lỗi, trợ lý tự hạ cấp về MongoDB và deterministic retrieval.</p></div>
@@ -72,7 +78,7 @@ export default function AssistantGraphPanel() {
       cancelLabel="Hủy"
       busy={working === 'rebuild'}
       onConfirm={() => void action('rebuild', true)}
-      onClose={() => setConfirmRebuild(false)}
+      onClose={() => !working && setConfirmRebuild(false)}
     />
   </div>
 }

@@ -53,7 +53,7 @@ export async function listLeads() {
   return db.collection('leads').find({}).sort({ createdAt: -1 }).limit(500).toArray()
 }
 
-export async function updateLead(id: string, update: Partial<LeadInput> & { status?: string }) {
+export async function updateLead(id: string, update: Partial<LeadInput> & { status?: string; internalNote?: string }) {
   const db = await getDb()
   const { ObjectId } = await import('mongodb')
   if (!ObjectId.isValid(id)) return null
@@ -63,6 +63,18 @@ export async function updateLead(id: string, update: Partial<LeadInput> & { stat
     { returnDocument: 'after' },
   )
   return result
+}
+
+export async function bulkArchiveLeads(ids: string[]): Promise<number> {
+  const db = await getDb()
+  const { ObjectId } = await import('mongodb')
+  const validIds = ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id))
+  if (validIds.length === 0) return 0
+  const result = await db.collection('leads').updateMany(
+    { _id: { $in: validIds }, status: { $ne: 'archived' } },
+    { $set: { status: 'archived', updatedAt: new Date().toISOString() } },
+  )
+  return result.modifiedCount
 }
 
 function compactProduct(product: Partial<Product> & Record<string, unknown>) {

@@ -160,9 +160,10 @@ export default function AdminPostsManager() {
         </div>
       )}
 
-      <div className="tab-strip" role="tablist" aria-label="Lọc theo trạng thái bài viết">
+      <div className="tab-strip" role="group" aria-label="Lọc theo trạng thái bài viết">
         <button
           type="button"
+          aria-pressed={status === 'all'}
           onClick={() => setStatus('all')}
           className={`tab-pill${status === 'all' ? ' active' : ''}`}
         >
@@ -173,6 +174,7 @@ export default function AdminPostsManager() {
           <button
             type="button"
             key={item}
+            aria-pressed={status === item}
             onClick={() => setStatus(item)}
             className={`tab-pill${status === item ? ' active' : ''}`}
           >

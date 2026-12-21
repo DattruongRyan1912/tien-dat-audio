@@ -122,9 +122,10 @@ export default function AdminSocialPostsManager() {
         </div>
       )}
 
-      <div className="tab-strip" role="tablist" aria-label="Lọc theo trạng thái bài Góc Audio">
+      <div className="tab-strip" role="group" aria-label="Lọc theo trạng thái bài Góc Audio">
         <button
           type="button"
+          aria-pressed={status === 'all'}
           onClick={() => {
             setStatus('all')
             setPage(1)
@@ -138,6 +139,7 @@ export default function AdminSocialPostsManager() {
           <button
             type="button"
             key={item}
+            aria-pressed={status === item}
             onClick={() => {
               setStatus(item)
               setPage(1)

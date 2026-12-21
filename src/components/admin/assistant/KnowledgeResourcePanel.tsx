@@ -236,34 +236,47 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
   }
 
   async function runAction(item: ResourceItem, action: string, confirmed = false) {
+    if (saving) return
     if (action === 'archive' && !confirmed) {
       setArchiveTarget(item)
       return
     }
-    setArchiveTarget(null)
     setSaving(true)
-    const response = await fetch(`/api/admin/assistant/knowledge/${resource}/${item.id}/action`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, version: item.version }),
-    })
-    const result = await response.json() as { message?: string; code?: string }
-    setMessage(response.ok ? 'Đã cập nhật workflow.' : result.message || result.code || 'Không thể cập nhật workflow.')
-    if (response.ok) { setForm(null); await load() }
-    setSaving(false)
+    try {
+      const response = await fetch(`/api/admin/assistant/knowledge/${resource}/${item.id}/action`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, version: item.version }),
+      })
+      const result = await response.json() as { message?: string; code?: string }
+      setMessage(response.ok ? 'Đã cập nhật workflow.' : result.message || result.code || 'Không thể cập nhật workflow.')
+      if (response.ok) { setForm(null); await load() }
+    } catch {
+      setMessage('Lỗi kết nối khi cập nhật workflow.')
+    } finally {
+      if (action === 'archive') setArchiveTarget(null)
+      setSaving(false)
+    }
   }
 
   async function restore(revision: KnowledgeEntryRevision, confirmed = false) {
-    if (!form?.id) return
+    if (!form?.id || saving) return
     if (!confirmed) {
       setRestoreTarget(revision)
       return
     }
-    setRestoreTarget(null)
-    const response = await fetch(`/api/admin/assistant/knowledge/knowledge/${form.id}/restore`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revisionId: revision.id, version: form.version }),
-    })
-    const result = await response.json() as { data?: ResourceItem; message?: string }
-    if (response.ok && result.data) { setMessage('Đã khôi phục revision thành bản nháp mới.'); setForm(itemToForm(result.data)); await load() }
-    else setMessage(result.message || 'Không thể khôi phục revision.')
+    setSaving(true)
+    try {
+      const response = await fetch(`/api/admin/assistant/knowledge/knowledge/${form.id}/restore`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revisionId: revision.id, version: form.version }),
+      })
+      const result = await response.json() as { data?: ResourceItem; message?: string }
+      if (response.ok && result.data) { setMessage('Đã khôi phục revision thành bản nháp mới.'); setForm(itemToForm(result.data)); await load() }
+      else setMessage(result.message || 'Không thể khôi phục revision.')
+    } catch {
+      setMessage('Lỗi kết nối khi khôi phục revision.')
+    } finally {
+      setRestoreTarget(null)
+      setSaving(false)
+    }
   }
 
   async function extractSuggestions() {
@@ -348,7 +361,7 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
       cancelLabel="Hủy"
       busy={saving}
       onConfirm={() => archiveTarget && void runAction(archiveTarget, 'archive', true)}
-      onClose={() => setArchiveTarget(null)}
+      onClose={() => !saving && setArchiveTarget(null)}
     />
     <AdminDialog
       open={Boolean(restoreTarget)}
@@ -359,7 +372,7 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
       cancelLabel="Hủy"
       busy={saving}
       onConfirm={() => restoreTarget && void restore(restoreTarget, true)}
-      onClose={() => setRestoreTarget(null)}
+      onClose={() => !saving && setRestoreTarget(null)}
     />
   </div>
 }

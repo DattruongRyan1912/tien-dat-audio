@@ -1,3 +1,20 @@
+export const ADMIN_AUDIT_ACTIONS = [
+  'auth.login_success',
+  'auth.login_failed',
+  'auth.login_rate_limited',
+  'lead.update',
+  'lead.bulk_archive',
+  'product.create',
+  'product.update',
+  'product.delete',
+  'post.update',
+  'post.archive',
+  'post.publish',
+  'system.test_zalo',
+] as const
+
+export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number]
+
 export type SanitizedContactPhone = {
   digits: string
   normalized: string
@@ -12,7 +29,23 @@ export type AdminLeadFilterItem = {
   email?: string
   interest?: string
   message?: string
+  internalNote?: string
   status?: string
+  createdAt?: string
+}
+
+export function isLeadSlaOverdue(
+  createdAt: unknown,
+  status?: string,
+  nowMs: number = Date.now(),
+  thresholdHours = 2,
+): boolean {
+  if ((status || 'new') !== 'new') return false
+  if (typeof createdAt !== 'string' || !createdAt.trim()) return false
+  if (!Number.isFinite(nowMs) || !Number.isFinite(thresholdHours) || thresholdHours <= 0) return false
+  const createdMs = Date.parse(createdAt)
+  if (!Number.isFinite(createdMs) || createdMs > nowMs) return false
+  return nowMs - createdMs > thresholdHours * 3_600_000
 }
 
 const EMPTY_PHONE: SanitizedContactPhone = {
@@ -56,18 +89,24 @@ export function countDuplicateLeadPhones(leads: Array<{ phone?: unknown }>): Map
 
 export function filterAdminLeads<T extends AdminLeadFilterItem>(
   leads: T[],
-  options: { status: string; search: string },
+  options: { status: string; search: string; nowMs?: number; slaThresholdHours?: number },
 ): T[] {
   const statusFilter = options.status || 'all'
   const needle = options.search.trim().toLocaleLowerCase('vi')
   const digitNeedle = options.search.replace(/\D+/g, '')
+  const nowMs = options.nowMs ?? Date.now()
+  const slaThresholdHours = options.slaThresholdHours ?? 2
 
   return leads.filter((lead) => {
     const leadStatus = lead.status || 'new'
-    if (statusFilter !== 'all' && leadStatus !== statusFilter) return false
+    if (statusFilter === 'sla_overdue') {
+      if (!isLeadSlaOverdue(lead.createdAt, leadStatus, nowMs, slaThresholdHours)) return false
+    } else if (statusFilter !== 'all' && leadStatus !== statusFilter) {
+      return false
+    }
     if (!needle) return true
 
-    const haystack = [lead.name, lead.phone, lead.email, lead.interest, lead.message]
+    const haystack = [lead.name, lead.phone, lead.email, lead.interest, lead.message, lead.internalNote]
       .filter(Boolean)
       .join(' ')
       .toLocaleLowerCase('vi')
@@ -126,6 +165,7 @@ const BREADCRUMB_LABELS: Array<{ prefix: string; label: string; exact?: boolean 
   { prefix: '/admin/seo/products', label: 'SEO sản phẩm' },
   { prefix: '/admin/seo', label: 'Cấu hình SEO' },
   { prefix: '/admin/assistant', label: 'Audio Assistant' },
+  { prefix: '/admin/audit-logs', label: 'Nhật ký hoạt động' },
   { prefix: '/admin/settings', label: 'Cài đặt' },
   { prefix: '/admin/combos', label: 'Combo phối ghép' },
   { prefix: '/admin/cloudinary', label: 'Thư viện Cloudinary' },

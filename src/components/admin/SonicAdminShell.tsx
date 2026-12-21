@@ -9,6 +9,7 @@ import {
   Compass,
   FileText,
   Globe,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -55,6 +56,7 @@ const navSections: NavSection[] = [
     title: 'Hệ thống',
     items: [
       { href: '/admin/assistant', label: 'Audio Assistant', icon: Bot },
+      { href: '/admin/audit-logs', label: 'Nhật ký hoạt động', icon: History },
       { href: '/admin/settings', label: 'Cài đặt', icon: Settings },
     ],
   },

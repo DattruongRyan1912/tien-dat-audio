@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getProducts } from '@/lib/catalog'
 import { requireAdmin, unauthorizedResponse } from '@/lib/admin-guard'
 import { createProduct, deleteProduct, getProductSlugById, updateProduct } from '@/lib/admin-repository'
+import { recordAdminAuditLog } from '@/lib/audit-log'
 import { refreshProductDiscovery } from '@/lib/catalog-publishing'
 import { slugify } from '@/lib/slug'
 
@@ -15,7 +16,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!(await requireAdmin())) return unauthorizedResponse()
+  const session = await requireAdmin()
+  if (!session) return unauthorizedResponse()
   try {
     const body = await request.json() as Record<string, unknown>
     const name = String(body.name || '').trim()
@@ -24,6 +26,14 @@ export async function POST(request: Request) {
     }
     const data = await createProduct({ ...body, name, slug: String(body.slug || slugify(name)) })
     await refreshProductDiscovery(data.slug)
+    await recordAdminAuditLog({
+      actor: session.username,
+      action: 'product.create',
+      targetType: 'product',
+      targetId: data.id,
+      summary: `Thêm sản phẩm ${data.name}`,
+      meta: { price: data.price, inStock: data.inStock },
+    })
     return NextResponse.json(data, { status: 201 })
   } catch (error) {
     console.error('[admin/products POST]', error)
@@ -32,7 +42,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  if (!(await requireAdmin())) return unauthorizedResponse()
+  const session = await requireAdmin()
+  if (!session) return unauthorizedResponse()
   try {
     const id = new URL(request.url).searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'Thiếu product id' }, { status: 400 })
@@ -41,6 +52,14 @@ export async function PUT(request: Request) {
     const data = await updateProduct(id, { ...body, slug: String(body.slug || slugify(String(body.name || ''))) })
     if (!data) return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 })
     await refreshProductDiscovery(data.slug, previousSlug)
+    await recordAdminAuditLog({
+      actor: session.username,
+      action: 'product.update',
+      targetType: 'product',
+      targetId: data.id,
+      summary: `Cập nhật sản phẩm ${data.name}`,
+      meta: { price: data.price, inStock: data.inStock },
+    })
     return NextResponse.json(data)
   } catch (error) {
     console.error('[admin/products PUT]', error)
@@ -49,13 +68,21 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!(await requireAdmin())) return unauthorizedResponse()
+  const session = await requireAdmin()
+  if (!session) return unauthorizedResponse()
   try {
     const id = new URL(request.url).searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'Thiếu product id' }, { status: 400 })
     const previousSlug = await getProductSlugById(id)
     if (!(await deleteProduct(id))) return NextResponse.json({ error: 'Không tìm thấy sản phẩm' }, { status: 404 })
     await refreshProductDiscovery(previousSlug)
+    await recordAdminAuditLog({
+      actor: session.username,
+      action: 'product.delete',
+      targetType: 'product',
+      targetId: id,
+      summary: `Xóa sản phẩm ${previousSlug || id}`,
+    })
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('[admin/products DELETE]', error)
