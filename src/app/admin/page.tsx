@@ -6,6 +6,15 @@ import { listAllContentPosts } from '@/lib/content-repository'
 import { getDashboardStats, getProducts } from '@/lib/catalog'
 import { getSEOConfig } from '@/lib/seo-strategy'
 
+const PIPELINE_LABELS: Record<string, string> = {
+  idea: 'Ý tưởng',
+  draft: 'Bản nháp',
+  review: 'Chờ duyệt',
+  scheduled: 'Hẹn giờ',
+  published: 'Đã xuất bản',
+  archived: 'Lưu trữ',
+}
+
 export default async function AdminDashboardPage() {
   const [stats, products, growth, posts, seo] = await Promise.all([
     getDashboardStats(),
@@ -15,17 +24,175 @@ export default async function AdminDashboardPage() {
     getSEOConfig(),
   ])
   const insights = deriveContentSEOInsights(seo, posts)
-  const statusCounts = Object.fromEntries(['idea', 'draft', 'review', 'scheduled', 'published', 'archived'].map((status) => [status, posts.filter((post) => post.status === status).length]))
+  const statuses = ['idea', 'draft', 'review', 'scheduled', 'published', 'archived'] as const
+  const statusCounts = Object.fromEntries(
+    statuses.map((status) => [status, posts.filter((post) => post.status === status).length]),
+  )
+
   const cards = [
     { icon: Package, label: 'Sản phẩm', value: stats.products, href: '/admin/products' },
     { icon: Tags, label: 'Danh mục', value: stats.categories, href: '/admin/categories' },
-    { icon: FileText, label: 'Bài published', value: statusCounts.published, href: '/admin/posts?status=published' },
+    { icon: FileText, label: 'Bài đã xuất bản', value: statusCounts.published, href: '/admin/posts?status=published' },
     { icon: Users, label: 'Lead 30 ngày', value: growth.leads, href: '/admin/contacts' },
-    { icon: BarChart3, label: 'Article views', value: growth.articleViews, href: '/admin/seo/dashboard' },
+    { icon: BarChart3, label: 'Lượt xem bài viết', value: growth.articleViews, href: '/admin/seo/dashboard' },
   ]
-  return <div className="mx-auto max-w-[1400px] pb-20"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="sonic-label">Dashboard / Overview</p><h1 className="mt-4 text-4xl font-bold tracking-[-0.06em]">Control room.</h1><p className="mt-3 text-sm text-[#858989]">Content, SEO và chuyển đổi — dữ liệu lấy từ MongoDB, không dùng số mẫu.</p></div><Link href="/" className="sonic-button sonic-button-ghost">Xem website <ArrowUpRight size={15} /></Link></div>
-    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{cards.map(({ icon: Icon, label, value, href }) => <Link key={label} href={href} className="sonic-panel group p-6 transition-colors hover:border-[#d4af37]/60"><div className="flex items-start justify-between"><Icon size={19} className="text-[#d4af37]" /><ArrowUpRight size={16} className="text-[#707474] transition-colors group-hover:text-[#d4af37]" /></div><p className="mt-9 text-4xl font-bold tracking-[-0.06em] text-[#e5e2e1]">{String(value).padStart(2, '0')}</p><p className="mt-2 text-xs font-bold uppercase tracking-[0.14em] text-[#858989]">{label}</p></Link>)}</div>
-    <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_.85fr]"><section className="sonic-panel"><div className="flex items-center justify-between border-b border-white/10 px-6 py-5"><div><p className="sonic-label">Editorial / Pipeline</p><h2 className="mt-2 text-xl font-bold">Trạng thái content</h2></div><Link href="/admin/posts" className="text-xs font-bold uppercase tracking-[0.12em] text-[#d4af37]">Quản lý</Link></div><div className="grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-3">{Object.entries(statusCounts).map(([status, count]) => <Link key={status} href={`/admin/posts?status=${status}`} className="bg-[#111111] p-5 transition-colors hover:bg-[#151515]"><p className="text-2xl font-bold">{count}</p><p className="mt-2 text-[0.62rem] uppercase tracking-[0.14em] text-[#858989]">{status}</p></Link>)}</div></section><section className="sonic-panel p-6"><p className="sonic-label">Acquisition / 30 days</p><h2 className="mt-3 text-2xl font-bold tracking-[-0.04em]">{growth.conversionRate}% lead conversion.</h2><div className="mt-5 grid grid-cols-2 gap-4 text-sm"><div><p className="text-2xl font-bold">{growth.sessions}</p><p className="mt-1 text-xs text-[#858989]">unique sessions</p></div><div><p className="text-2xl font-bold">{growth.articleCTAs}</p><p className="mt-1 text-xs text-[#858989]">article CTA</p></div><div><p className="text-2xl font-bold">{growth.phoneClicks}</p><p className="mt-1 text-xs text-[#858989]">phone clicks</p></div><div><p className="text-2xl font-bold">{growth.zaloClicks}</p><p className="mt-1 text-xs text-[#858989]">Zalo clicks</p></div></div></section></div>
-    <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_.85fr]"><section className="sonic-panel"><div className="flex items-center justify-between border-b border-white/10 px-6 py-5"><div><p className="sonic-label">Catalog / Recent</p><h2 className="mt-2 text-xl font-bold">Sản phẩm nổi bật</h2></div><Link href="/admin/products" className="text-xs font-bold uppercase tracking-[0.12em] text-[#d4af37]">Quản lý</Link></div><div>{products.map((product) => <Link key={product.id} href={`/san-pham/${product.slug}`} className="group flex items-center justify-between gap-4 border-b border-white/10 px-6 py-4 last:border-0"><div><p className="text-sm font-bold text-[#e5e2e1] group-hover:text-[#d4af37]">{product.name}</p><p className="mt-1 text-xs text-[#707474]">{product.brand} / {product.category}</p></div><span className="text-xs text-[#858989]">{product.inStock ? 'Đang bán' : 'Tạm ẩn'}</span></Link>)}</div></section><section className="sonic-panel p-6"><div className="flex items-start justify-between"><div><p className="sonic-label">SEO / Content gaps</p><h2 className="mt-3 text-2xl font-bold tracking-[-0.04em]">{insights.uncoveredKeywords.length} keyword chưa phủ.</h2></div><Link href="/admin/seo/strategy" className="text-[#d4af37]"><ArrowUpRight size={17} /></Link></div><div className="mt-6 grid gap-3 text-sm">{insights.uncoveredKeywords.slice(0, 5).map(({ keyword }) => <p key={keyword.id} className="flex justify-between gap-4 border-t border-white/10 pt-3"><span>{keyword.term}</span><span className="text-xs text-[#707474]">{keyword.cluster}</span></p>)}{insights.cannibalizedKeywords.length > 0 && <p className="border-t border-red-300/20 pt-3 text-xs text-red-200">{insights.cannibalizedKeywords.length} keyword có nguy cơ cannibalization.</p>}</div></section></div>
-  </div>
+
+  return (
+    <div className="min-w-0 pb-10">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Tổng quan vận hành</h1>
+          <p className="page-subtitle">
+            Sản phẩm, nội dung SEO và chuyển đổi được tổng hợp trực tiếp từ MongoDB.
+          </p>
+        </div>
+        <div className="page-actions">
+          <Link href="/admin/contacts" className="btn btn-secondary">
+            <span>Xem yêu cầu tư vấn</span>
+          </Link>
+          <Link href="/admin/seo/dashboard" className="btn btn-primary">
+            <span>Dashboard chuyển đổi</span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+
+      <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Chỉ số tổng quan">
+        {cards.map(({ icon: Icon, label, value, href }) => (
+          <Link key={label} href={href} className="stat-card">
+            <div className="stat-card-top">
+              <span className="stat-label">{label}</span>
+              <Icon size={16} aria-hidden="true" />
+            </div>
+            <p className="stat-value tabular-nums">{String(value).padStart(2, '0')}</p>
+            <span className="stat-subtext">Mở quản lý</span>
+          </Link>
+        ))}
+      </section>
+
+      <div className="dashboard-split">
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Trạng thái bài viết</h2>
+              <p className="page-subtitle">Tiến độ biên tập theo từng bước workflow.</p>
+            </div>
+            <Link href="/admin/posts" className="btn btn-secondary btn-sm">
+              <span>Quản lý</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {statuses.map((status) => (
+              <Link
+                key={status}
+                href={`/admin/posts?status=${status}`}
+                className="form-inset-panel block no-underline hover:bg-[var(--surface-subtle)]"
+              >
+                <p className="text-xl font-bold tabular-nums text-[var(--text)]">{statusCounts[status]}</p>
+                <p className="mt-1 text-xs font-semibold text-[var(--muted)]">{PIPELINE_LABELS[status]}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Chuyển đổi 30 ngày</h2>
+              <p className="page-subtitle">Tỷ lệ gửi yêu cầu tư vấn trên tổng phiên truy cập.</p>
+            </div>
+            <span className="badge badge-accent tabular-nums">{growth.conversionRate}%</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="form-inset-panel">
+              <p className="text-xl font-bold tabular-nums text-[var(--text)]">{growth.sessions}</p>
+              <p className="mt-1 text-xs font-semibold text-[var(--muted)]">Phiên truy cập</p>
+            </div>
+            <div className="form-inset-panel">
+              <p className="text-xl font-bold tabular-nums text-[var(--text)]">{growth.articleCTAs}</p>
+              <p className="mt-1 text-xs font-semibold text-[var(--muted)]">CTA trong bài</p>
+            </div>
+            <div className="form-inset-panel">
+              <p className="text-xl font-bold tabular-nums text-[var(--text)]">{growth.phoneClicks}</p>
+              <p className="mt-1 text-xs font-semibold text-[var(--muted)]">Lượt gọi điện</p>
+            </div>
+            <div className="form-inset-panel">
+              <p className="text-xl font-bold tabular-nums text-[var(--text)]">{growth.zaloClicks}</p>
+              <p className="mt-1 text-xs font-semibold text-[var(--muted)]">Lượt bấm Zalo</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="dashboard-split">
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Sản phẩm nổi bật</h2>
+              <p className="page-subtitle">5 sản phẩm mới cập nhật gần nhất.</p>
+            </div>
+            <Link href="/admin/products" className="btn btn-secondary btn-sm">
+              <span>Quản lý</span>
+            </Link>
+          </div>
+          {products.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Chưa có sản phẩm trong catalog.</p>
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              {products.map((product) => (
+                <Link
+                  key={product.id}
+                  href={`/san-pham/${product.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-4 py-3 text-sm no-underline hover:text-[var(--accent-text)]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-[var(--text)]">{product.name}</p>
+                    <p className="mt-0.5 text-xs text-[var(--muted)]">
+                      {product.brand} / {product.category}
+                    </p>
+                  </div>
+                  <span className={`badge ${product.inStock ? 'badge-success' : 'badge-warning'}`}>
+                    {product.inStock ? 'Đang bán' : 'Tạm ẩn'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Khoảng trống SEO</h2>
+              <p className="page-subtitle">
+                {insights.uncoveredKeywords.length} từ khóa chưa có bài viết phủ nội dung.
+              </p>
+            </div>
+            <Link href="/admin/seo/strategy" className="btn btn-secondary btn-sm">
+              <span>Chi tiết</span>
+            </Link>
+          </div>
+          {insights.uncoveredKeywords.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Tất cả từ khóa mục tiêu đều đã được phủ.</p>
+          ) : (
+            <div className="divide-y divide-[var(--border)]">
+              {insights.uncoveredKeywords.slice(0, 5).map(({ keyword }) => (
+                <div key={keyword.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <span className="min-w-0 break-words font-medium text-[var(--text)]">{keyword.term}</span>
+                  <span className="badge shrink-0">{keyword.cluster}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {insights.cannibalizedKeywords.length > 0 && (
+            <div className="alert-banner alert-warning mt-4">
+              Phát hiện {insights.cannibalizedKeywords.length} từ khóa có nguy cơ cannibalization.
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  )
 }

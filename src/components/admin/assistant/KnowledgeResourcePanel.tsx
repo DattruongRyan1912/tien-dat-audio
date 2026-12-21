@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Archive, Check, History, Pencil, Plus, RefreshCw, RotateCcw, Save, Send, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { Archive, Check, GitBranch, History, Pencil, Plus, RefreshCw, RotateCcw, Save, Send, ShieldCheck, X } from 'lucide-react'
+import AdminDialog from '@/components/admin/AdminDialog'
 import type {
   CompatibilityAssessment,
   KnowledgeClaim,
@@ -173,6 +174,8 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
   const [revisions, setRevisions] = useState<KnowledgeEntryRevision[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [archiveTarget, setArchiveTarget] = useState<ResourceItem | null>(null)
+  const [restoreTarget, setRestoreTarget] = useState<KnowledgeEntryRevision | null>(null)
   const [message, setMessage] = useState('')
   const [search, setSearch] = useState('')
   const [suggestionText, setSuggestionText] = useState('')
@@ -232,8 +235,12 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
     setSaving(false)
   }
 
-  async function runAction(item: ResourceItem, action: string) {
-    if (action === 'archive' && !window.confirm('Lưu trữ bản ghi này? Dữ liệu vẫn được giữ để audit.')) return
+  async function runAction(item: ResourceItem, action: string, confirmed = false) {
+    if (action === 'archive' && !confirmed) {
+      setArchiveTarget(item)
+      return
+    }
+    setArchiveTarget(null)
     setSaving(true)
     const response = await fetch(`/api/admin/assistant/knowledge/${resource}/${item.id}/action`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, version: item.version }),
@@ -244,8 +251,13 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
     setSaving(false)
   }
 
-  async function restore(revision: KnowledgeEntryRevision) {
-    if (!form?.id || !window.confirm(`Khôi phục revision v${revision.version} về bản nháp?`)) return
+  async function restore(revision: KnowledgeEntryRevision, confirmed = false) {
+    if (!form?.id) return
+    if (!confirmed) {
+      setRestoreTarget(revision)
+      return
+    }
+    setRestoreTarget(null)
     const response = await fetch(`/api/admin/assistant/knowledge/knowledge/${form.id}/restore`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revisionId: revision.id, version: form.version }),
     })
@@ -287,7 +299,7 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
   return <div>
     <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="sonic-label">{copy.eyebrow}</p><h2 className="mt-3 text-3xl font-bold tracking-[-0.05em]">{copy.title}.</h2></div><div className="flex gap-2"><button type="button" onClick={() => void load()} className="sonic-button sonic-button-ghost"><RefreshCw size={15} /> Làm mới</button><button type="button" onClick={() => { setForm(blankForm()); setRevisions([]) }} className="sonic-button sonic-button-gold"><Plus size={15} /> Thêm mới</button></div></div>
     {message && <p className="mt-5 border border-[var(--sonic-gold)]/40 bg-[var(--sonic-gold)]/5 px-4 py-3 text-sm text-[var(--sonic-gold)]">{message}</p>}
-    {resource === 'claims' && <section className="sonic-panel mt-6 p-6"><div className="flex items-start gap-3"><Sparkles className="mt-1 shrink-0 text-[var(--sonic-gold)]" size={19} /><div><p className="sonic-label">AI suggestion queue</p><h3 className="mt-2 text-xl font-bold">Trích xuất claim, không tự xác minh.</h3><p className="mt-2 text-xs leading-5 text-[var(--sonic-muted)]">Model chỉ tạo suggestion từ nội dung và nguồn bạn chọn. Mỗi claim vẫn phải qua Review → Verify; claim AI không bao giờ tự đi vào câu trả lời public.</p></div></div><div className="mt-5 grid gap-4 lg:grid-cols-[1fr_360px]"><label className="text-xs text-[var(--sonic-muted)]">Nội dung nguồn<textarea value={suggestionText} onChange={(event) => setSuggestionText(event.target.value)} className="sonic-input mt-2 min-h-40" placeholder="Dán ghi chú kỹ thuật hoặc đoạn tài liệu cần trích xuất..." /></label><MultiSelect label="Nguồn bằng chứng đi kèm" value={suggestionSourceIds} options={sourceOptions} onChange={setSuggestionSourceIds} /></div><button type="button" disabled={saving || suggestionText.trim().length < 50 || suggestionSourceIds.length === 0} onClick={() => void extractSuggestions()} className="sonic-button sonic-button-gold mt-4"><Sparkles size={15} /> {saving ? 'Đang trích xuất...' : 'Tạo suggestion để duyệt'}</button></section>}
+    {resource === 'claims' && <section className="sonic-panel mt-6 p-6"><div className="flex items-start gap-3"><GitBranch className="mt-1 shrink-0 text-[var(--sonic-gold)]" size={19} /><div><p className="sonic-label">AI suggestion queue</p><h3 className="mt-2 text-xl font-bold">Trích xuất claim, không tự xác minh.</h3><p className="mt-2 text-xs leading-5 text-[var(--sonic-muted)]">Model chỉ tạo suggestion từ nội dung và nguồn bạn chọn. Mỗi claim vẫn phải qua Review → Verify; claim AI không bao giờ tự đi vào câu trả lời public.</p></div></div><div className="mt-5 grid gap-4 lg:grid-cols-[1fr_360px]"><label className="text-xs text-[var(--sonic-muted)]">Nội dung nguồn<textarea value={suggestionText} onChange={(event) => setSuggestionText(event.target.value)} className="sonic-input mt-2 min-h-40" placeholder="Dán ghi chú kỹ thuật hoặc đoạn tài liệu cần trích xuất..." /></label><MultiSelect label="Nguồn bằng chứng đi kèm" value={suggestionSourceIds} options={sourceOptions} onChange={setSuggestionSourceIds} /></div><button type="button" disabled={saving || suggestionText.trim().length < 50 || suggestionSourceIds.length === 0} onClick={() => void extractSuggestions()} className="sonic-button sonic-button-gold mt-4"><GitBranch size={15} /> {saving ? 'Đang trích xuất...' : 'Tạo suggestion để duyệt'}</button></section>}
     <form className="sonic-panel mt-6 flex gap-3 p-4" onSubmit={(event) => { event.preventDefault(); void load() }}><input value={search} onChange={(event) => setSearch(event.target.value)} className="sonic-input" placeholder="Tìm trong kho tri thức..." /><button className="sonic-button sonic-button-ghost">Lọc</button></form>
 
     {form && <form onSubmit={save} className="sonic-panel mt-6 p-6"><div className="flex items-center justify-between"><div><p className="sonic-label">{form.id ? `Edit · v${form.version}` : 'New record'}</p><h3 className="mt-2 text-xl font-bold">{form.id ? 'Chỉnh sửa bản ghi' : 'Tạo bản ghi mới'}</h3></div><button type="button" onClick={() => setForm(null)} className="text-[var(--sonic-muted)]"><X size={19} /></button></div><div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -327,5 +339,27 @@ export default function KnowledgeResourcePanel({ resource }: { resource: Knowled
     </form>}
 
     <section className="sonic-panel mt-6 overflow-hidden">{loading ? <p className="p-8 text-sm text-[var(--sonic-muted)]">Đang tải...</p> : items.length === 0 ? <p className="p-8 text-sm text-[var(--sonic-muted)]">{copy.empty}</p> : items.map((item) => <div key={item.id} className="grid gap-4 border-b border-[var(--sonic-line)] p-5 last:border-0 lg:grid-cols-[1fr_140px_auto] lg:items-center"><div><div className="flex flex-wrap items-center gap-3"><h3 className="font-bold text-[var(--sonic-text)]">{itemTitle(item)}</h3><span className="border border-[var(--sonic-line)] px-2 py-1 text-[0.6rem] uppercase tracking-[0.12em] text-[var(--sonic-gold)]">{statusOf(item)}</span></div><p className="mt-2 line-clamp-2 max-w-3xl text-xs leading-5 text-[var(--sonic-muted)]">{itemDescription(item)}</p><p className="mt-2 text-[0.62rem] text-[var(--sonic-subtle)]">v{item.version} · {new Date(item.updatedAt).toLocaleDateString('vi-VN')}</p></div><span className="text-xs text-[var(--sonic-muted)]">{resource === 'knowledge' && 'type' in item ? item.type : `${'sourceIds' in item ? item.sourceIds.length : 0} nguồn`}</span><div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void edit(item)} className="sonic-button sonic-button-ghost"><Pencil size={14} /> Sửa</button>{workflowButtons(item)}</div></div>)}</section>
+    <AdminDialog
+      open={Boolean(archiveTarget)}
+      title="Lưu trữ bản ghi?"
+      description="Dữ liệu vẫn được giữ lại trong kho để phục vụ audit."
+      tone="danger"
+      confirmLabel="Lưu trữ"
+      cancelLabel="Hủy"
+      busy={saving}
+      onConfirm={() => archiveTarget && void runAction(archiveTarget, 'archive', true)}
+      onClose={() => setArchiveTarget(null)}
+    />
+    <AdminDialog
+      open={Boolean(restoreTarget)}
+      title="Khôi phục revision?"
+      description={restoreTarget ? `Khôi phục revision v${restoreTarget.version} về bản nháp mới?` : undefined}
+      tone="danger"
+      confirmLabel="Khôi phục"
+      cancelLabel="Hủy"
+      busy={saving}
+      onConfirm={() => restoreTarget && void restore(restoreTarget, true)}
+      onClose={() => setRestoreTarget(null)}
+    />
   </div>
 }

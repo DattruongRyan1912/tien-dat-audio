@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
+  Compass,
   Search,
   Globe,
   TrendingUp,
@@ -16,7 +16,6 @@ import {
   Package,
   ArrowRight,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import { useNotification } from '@/hooks/useNotification'
@@ -221,10 +220,10 @@ export default function SEOPage() {
       {/* SEO Management Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <Link href="/admin/seo/products" className="group">
-          <div className="bg-white p-6 rounded-lg shadow-sm border hover:shadow-md transition-shadow">
+          <div className="card transition-colors hover:border-[var(--accent-border)]">
             <div className="flex items-center justify-between mb-4">
-              <Package className="w-8 h-8 text-blue-600" />
-              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors" />
+              <Package className="w-8 h-8 text-[var(--accent-text)]" />
+              <ArrowRight className="w-5 h-5 text-[var(--muted)] group-hover:text-[var(--accent-text)] transition-colors" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">SEO Sản phẩm</h3>
             <p className="text-gray-600 text-sm">Quản lý SEO cho từng sản phẩm riêng biệt</p>
@@ -232,29 +231,29 @@ export default function SEOPage() {
         </Link>
 
         <Link href="/admin/seo/strategy" className="group">
-          <div className="bg-white p-6 rounded-lg shadow-sm border hover:shadow-md transition-shadow">
+          <div className="card transition-colors hover:border-[var(--accent-border)]">
             <div className="flex items-center justify-between mb-4">
-              <Sparkles className="w-8 h-8 text-amber-600" />
-              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-amber-600 transition-colors" />
+              <Compass className="w-8 h-8 text-[var(--accent-text)]" />
+              <ArrowRight className="w-5 h-5 text-[var(--muted)] group-hover:text-[var(--accent-text)] transition-colors" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Keyword + GEO/AIO</h3>
             <p className="text-gray-600 text-sm">Quản lý intent, entity, local signals và nguồn dữ liệu cho AI.</p>
           </div>
         </Link>
         
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <FileText className="w-8 h-8 text-green-600" />
-            <span className="text-sm text-gray-500">Sắp có</span>
+            <FileText className="w-8 h-8 text-[var(--muted)]" />
+            <span className="badge">Sắp có</span>
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">SEO Danh mục</h3>
           <p className="text-gray-600 text-sm">Tối ưu SEO cho các trang danh mục</p>
         </div>
         
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <TrendingUp className="w-8 h-8 text-purple-600" />
-            <span className="text-sm text-gray-500">Sắp có</span>
+            <TrendingUp className="w-8 h-8 text-[var(--muted)]" />
+            <span className="badge">Sắp có</span>
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Phân tích SEO</h3>
           <p className="text-gray-600 text-sm">Báo cáo và thống kê hiệu quả SEO</p>
@@ -264,7 +263,7 @@ export default function SEOPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* SEO Pages List */}
         <div className="lg:col-span-2">
-          <div className="bg-white rounded-lg shadow">
+          <div className="bg-white rounded-lg border border-[var(--border)]">
             <div className="px-6 py-4 border-b border-gray-200">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-semibold text-gray-900">Cấu hình SEO</h3>
@@ -297,10 +296,9 @@ export default function SEOPage() {
                 </div>
               ) : (
                 seoContents.map((seoContent) => (
-                  <motion.div
+                  <div
                     key={seoContent.id}
                     className="p-6 hover:bg-gray-50"
-                    whileHover={{ scale: 1.01 }}
                   >
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
@@ -342,7 +340,7 @@ export default function SEOPage() {
                         </button>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 ))
               )}
             </div>
@@ -351,7 +349,7 @@ export default function SEOPage() {
 
         {/* SEO Stats */}
         <div className="space-y-6">
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="card">
             <h4 className="text-lg font-semibold text-gray-900 mb-4">Thống kê SEO</h4>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -383,7 +381,7 @@ export default function SEOPage() {
           </div>
 
           {/* Quick Actions */}
-          <div className="bg-white rounded-lg shadow p-6">
+          <div className="card">
             <h4 className="text-lg font-semibold text-gray-900 mb-4">Thao tác nhanh</h4>
             <div className="space-y-3">
               <button 

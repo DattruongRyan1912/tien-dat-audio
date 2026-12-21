@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Check, ExternalLink, History, Link2, Plus, RefreshCw, Rocket, Save, Trash2 } from 'lucide-react'
 import MarkdownContent from '@/components/content/MarkdownContent'
+import AdminDialog from '@/components/admin/AdminDialog'
 import type { ContentFAQ, ContentPost, ContentSEOResearch, PaginatedPosts, PostRevision, PostStatus } from '@/lib/content-types'
 import type { Product } from '@/lib/data'
 import { getContentChecklist } from '@/lib/content-seo'
@@ -43,6 +44,7 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [tab, setTab] = useState<'write' | 'preview'>('write')
+  const [restoreTarget, setRestoreTarget] = useState<PostRevision | null>(null)
   const [message, setMessage] = useState('')
   const [conflict, setConflict] = useState<ContentPost | null>(null)
   const changeSequence = useRef(0)
@@ -163,7 +165,7 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
   }
 
   async function restore(revision: PostRevision) {
-    if (!post || !window.confirm(`Khôi phục revision v${revision.version}?`)) return
+    if (!post) return
     setSaving(true)
     const response = await fetch(`/api/admin/posts/${post.id}/restore`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revisionId: revision.id, version: post.version }),
@@ -172,6 +174,7 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
     if (response.ok && result.data) {
       setPost(result.data)
       setDirty(false)
+      setRestoreTarget(null)
       setMessage(`Đã khôi phục revision v${revision.version}`)
       void loadSupportingData()
     } else setMessage(result.message || 'Không thể khôi phục revision')
@@ -211,7 +214,7 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
       <main className="space-y-6">
         <section className="sonic-panel p-6"><div className="grid gap-4"><label className="text-xs text-[#858989]">Tiêu đề<input value={post.title} onChange={(event) => change((current) => ({ ...current, title: event.target.value, slug: current.slug || slugify(event.target.value) }))} className="sonic-input mt-2 text-lg font-bold" /></label><label className="text-xs text-[#858989]">Slug<input value={post.slug} onChange={(event) => update('slug', slugify(event.target.value))} className="sonic-input mt-2" /></label><label className="text-xs text-[#858989]">Excerpt<textarea value={post.excerpt} maxLength={500} onChange={(event) => update('excerpt', event.target.value)} className="sonic-input mt-2 min-h-24" /><span className="mt-1 block text-right text-[0.65rem] text-[#606363]">{post.excerpt.length}/500</span></label></div></section>
 
-        <section className="sonic-panel overflow-hidden"><div className="flex items-center justify-between border-b border-white/10 px-6 py-4"><div><p className="sonic-label">Markdown + GFM</p><h2 className="mt-2 font-bold">Nội dung</h2></div><div className="flex gap-2"><button type="button" onClick={() => setTab('write')} className={`px-3 py-2 text-xs ${tab === 'write' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Viết</button><button type="button" onClick={() => setTab('preview')} className={`px-3 py-2 text-xs ${tab === 'preview' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Preview</button></div></div>{tab === 'write' ? <textarea value={post.bodyMarkdown} onChange={(event) => update('bodyMarkdown', event.target.value)} className="min-h-[680px] w-full resize-y bg-[#0d0d0d] p-6 font-mono text-sm leading-7 text-[#d7d7d7] outline-none" placeholder="## Tiêu đề phần\n\nNội dung đã được xác minh..." /> : <MarkdownContent markdown={post.bodyMarkdown} className="min-h-[680px] p-6 md:p-10" />}</section>
+        <section className="sonic-panel overflow-hidden"><div className="flex items-center justify-between border-b border-white/10 px-6 py-4"><div><p className="sonic-label">Markdown + GFM</p><h2 className="mt-2 font-bold">Nội dung</h2></div><div className="flex gap-2"><button type="button" onClick={() => setTab('write')} className={`px-3 py-2 text-xs ${tab === 'write' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Viết</button><button type="button" onClick={() => setTab('preview')} className={`px-3 py-2 text-xs ${tab === 'preview' ? 'bg-[#d4af37] text-[#080808]' : 'text-[#858989]'}`}>Preview</button></div></div>{tab === 'write' ? <textarea value={post.bodyMarkdown} onChange={(event) => update('bodyMarkdown', event.target.value)} className="min-h-[680px] w-full resize-y bg-[var(--surface)] p-6 font-mono text-sm leading-7 text-[var(--text)] outline-none" placeholder="## Tiêu đề phần\n\nNội dung đã được xác minh..." /> : <MarkdownContent markdown={post.bodyMarkdown} className="min-h-[680px] p-6 md:p-10" />}</section>
 
         <section className="sonic-panel p-6"><div className="flex items-center justify-between"><div><p className="sonic-label">FAQ</p><h2 className="mt-2 font-bold">Câu hỏi hiển thị công khai</h2></div><button type="button" onClick={addFAQ} className="sonic-button sonic-button-ghost"><Plus size={15} /> Thêm FAQ</button></div><div className="mt-5 grid gap-4">{post.faqs.length === 0 ? <p className="text-sm text-[#707474]">Chưa có FAQ; schema FAQ chỉ xuất hiện khi phần này có nội dung công khai.</p> : post.faqs.map((faq) => <div key={faq.id} className="grid gap-3 border border-white/10 p-4"><div className="flex gap-3"><input value={faq.question} onChange={(event) => updateFAQ(faq.id, 'question', event.target.value)} className="sonic-input" placeholder="Câu hỏi" /><button type="button" onClick={() => update('faqs', post.faqs.filter((item) => item.id !== faq.id))} className="text-[#707474] hover:text-red-300" aria-label="Xóa FAQ"><Trash2 size={16} /></button></div><textarea value={faq.answer} onChange={(event) => updateFAQ(faq.id, 'answer', event.target.value)} className="sonic-input min-h-24" placeholder="Câu trả lời có thể kiểm chứng" /></div>)}</div></section>
 
@@ -231,8 +234,19 @@ export default function AdminPostEditor({ postId }: { postId: string }) {
 
         <section className="sonic-panel p-5"><p className="sonic-label">Editorial checklist</p><div className="mt-4 grid gap-3">{checklist.map((item) => <div key={item.id} className="flex items-start gap-3 text-xs leading-5"><span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${item.pass ? 'bg-emerald-400 text-[#080808]' : 'border border-white/20 text-transparent'}`}>{item.pass && <Check size={11} />}</span><span className={item.pass ? 'text-[#c4c7c7]' : 'text-[#707474]'}>{item.label}</span></div>)}</div><p className="mt-4 text-[0.65rem] leading-5 text-[#606363]">Checklist là kiểm tra biên tập minh bạch, không phải điểm xếp hạng giả lập.</p></section>
 
-        {!isNew && <section className="sonic-panel p-5"><div className="flex items-center gap-2"><History size={16} className="text-[#d4af37]" /><p className="sonic-label">Revision history</p></div><div className="mt-4 grid gap-3">{revisions.length === 0 ? <p className="text-xs text-[#707474]">Revision được tạo khi publish, cập nhật bài đã publish hoặc restore.</p> : revisions.map((revision) => <div key={revision.id} className="border border-white/10 p-3"><p className="text-xs font-bold">v{revision.version} · {revision.reason}</p><p className="mt-1 text-[0.65rem] text-[#707474]">{new Date(revision.createdAt).toLocaleString('vi-VN')} · {revision.actor}</p><button type="button" disabled={saving} onClick={() => void restore(revision)} className="mt-2 text-xs font-bold text-[#d4af37]">Khôi phục</button></div>)}</div></section>}
+        {!isNew && <section className="sonic-panel p-5"><div className="flex items-center gap-2"><History size={16} className="text-[#d4af37]" /><p className="sonic-label">Revision history</p></div><div className="mt-4 grid gap-3">{revisions.length === 0 ? <p className="text-xs text-[#707474]">Revision được tạo khi publish, cập nhật bài đã publish hoặc restore.</p> : revisions.map((revision) => <div key={revision.id} className="border border-white/10 p-3"><p className="text-xs font-bold">v{revision.version} · {revision.reason}</p><p className="mt-1 text-[0.65rem] text-[#707474]">{new Date(revision.createdAt).toLocaleString('vi-VN')} · {revision.actor}</p><button type="button" disabled={saving} onClick={() => setRestoreTarget(revision)} className="mt-2 text-xs font-bold text-[var(--accent-text)]">Khôi phục</button></div>)}</div></section>}
       </aside>
     </div>
+    <AdminDialog
+      open={Boolean(restoreTarget)}
+      title="Khôi phục revision?"
+      description={restoreTarget ? `Nội dung hiện tại sẽ được thay bằng revision v${restoreTarget.version}.` : undefined}
+      tone="danger"
+      confirmLabel="Khôi phục"
+      cancelLabel="Hủy"
+      busy={saving}
+      onConfirm={() => restoreTarget && void restore(restoreTarget)}
+      onClose={() => setRestoreTarget(null)}
+    />
   </div>
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Network, RefreshCw, RotateCw, ShieldCheck } from 'lucide-react'
+import AdminDialog from '@/components/admin/AdminDialog'
 
 type GraphHealth = { enabled: boolean; available: boolean; database: string; latencyMs: number; errorCode: string }
 type GraphVerification = {
@@ -25,6 +26,7 @@ export default function AssistantGraphPanel() {
   const [verification, setVerification] = useState<GraphVerification | null>(null)
   const [working, setWorking] = useState('')
   const [message, setMessage] = useState('')
+  const [confirmRebuild, setConfirmRebuild] = useState(false)
 
   async function load() {
     const response = await fetch('/api/admin/assistant/graph')
@@ -33,8 +35,12 @@ export default function AssistantGraphPanel() {
   }
   useEffect(() => { void load() }, [])
 
-  async function action(value: 'verify' | 'sync' | 'rebuild') {
-    if (value === 'rebuild' && !window.confirm('Rebuild sẽ thay toàn bộ projection do ứng dụng sở hữu trong Neo4j. MongoDB vẫn là source of truth. Tiếp tục?')) return
+  async function action(value: 'verify' | 'sync' | 'rebuild', confirmed = false) {
+    if (value === 'rebuild' && !confirmed) {
+      setConfirmRebuild(true)
+      return
+    }
+    setConfirmRebuild(false)
     setWorking(value)
     setMessage('')
     const response = await fetch('/api/admin/assistant/graph', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: value, ...(value === 'rebuild' ? { confirmation: 'REBUILD_PROJECTION' } : {}) }) })
@@ -57,5 +63,16 @@ export default function AssistantGraphPanel() {
       <div className="border-b border-[var(--sonic-line)]"><p className="sonic-label px-5 pt-5">Nodes</p>{Object.keys(verification.mongoCounts).map((label) => <div key={label} className="grid grid-cols-4 border-b border-[var(--sonic-line)] px-5 py-3 text-sm last:border-0"><span>{label}</span><span>Mongo {verification.mongoCounts[label] || 0}</span><span>Graph {verification.graphCounts[label] || 0}</span><span className={(verification.drift[label] || 0) === 0 ? 'text-emerald-400' : 'text-red-300'}>Drift {verification.drift[label] || 0}</span></div>)}</div>
       <div><p className="sonic-label px-5 pt-5">Relationships</p>{Object.keys(verification.relationCounts || {}).map((type) => <div key={type} className="grid grid-cols-4 border-b border-[var(--sonic-line)] px-5 py-3 text-sm last:border-0"><span>{type}</span><span>Mongo {verification.relationCounts[type] || 0}</span><span>Graph {verification.graphRelationCounts?.[type] || 0}</span><span className={(verification.relationDrift?.[type] || 0) === 0 ? 'text-emerald-400' : 'text-red-300'}>Drift {verification.relationDrift?.[type] || 0}</span></div>)}</div>
     </section>}
+    <AdminDialog
+      open={confirmRebuild}
+      title="Rebuild projection trong Neo4j?"
+      description="Rebuild sẽ thay toàn bộ projection do ứng dụng sở hữu trong Neo4j. MongoDB vẫn là source of truth."
+      tone="danger"
+      confirmLabel="Rebuild ngay"
+      cancelLabel="Hủy"
+      busy={working === 'rebuild'}
+      onConfirm={() => void action('rebuild', true)}
+      onClose={() => setConfirmRebuild(false)}
+    />
   </div>
 }

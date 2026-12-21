@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Check, ExternalLink, History, Plus, Rocket, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import CloudinaryUpload from '@/components/CloudinaryUpload'
+import AdminDialog from '@/components/admin/AdminDialog'
 import SocialPostCard from '@/components/social/SocialPostCard'
 import type { ContentPost } from '@/lib/content-types'
 import type { Product } from '@/lib/data'
@@ -42,6 +43,7 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
   const router = useRouter()
   const isNew = postId === 'new'
   const [post, setPost] = useState<SocialPost | null>(isNew ? blankPost() : null)
+  const [restoreTarget, setRestoreTarget] = useState<SocialPostRevision | null>(null)
   const [products, setProducts] = useState<Product[]>([])
   const [articles, setArticles] = useState<ContentPost[]>([])
   const [revisions, setRevisions] = useState<SocialPostRevision[]>([])
@@ -411,7 +413,7 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
   }
 
   async function restore(revision: SocialPostRevision) {
-    if (!post || !window.confirm(`Khôi phục revision v${revision.version}?`)) return
+    if (!post) return
     setSaving(true)
     try {
       const response = await fetch(`/api/admin/social-posts/${post.id}/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revisionId: revision.id, version: post.version }) })
@@ -419,6 +421,7 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
       if (!response.ok || !result.data) throw new Error(result.message || 'Không thể khôi phục revision')
       setPost(result.data)
       setDirty(false)
+      setRestoreTarget(null)
       setMessage(`Đã khôi phục revision v${revision.version}`)
       void load()
     } catch (error) {
@@ -429,13 +432,13 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
   }
 
   if (loading) return <div className="p-8 text-sm text-[var(--sonic-muted)]">Đang tải Social editor...</div>
-  if (!post) return <div className="sonic-panel p-8"><p className="text-red-700 dark:text-red-200">{message || 'Không tìm thấy Social Post.'}</p><Link href="/admin/social-posts" className="sonic-button sonic-button-ghost mt-5">Về danh sách</Link></div>
+  if (!post) return <div className="sonic-panel p-8"><p className="text-red-700">{message || 'Không tìm thấy Social Post.'}</p><Link href="/admin/social-posts" className="sonic-button sonic-button-ghost mt-5">Về danh sách</Link></div>
 
   return <div className="mx-auto max-w-[1500px] pb-24">
     <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end"><div><Link href="/admin/social-posts" className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-[var(--sonic-muted)] hover:text-[var(--sonic-gold)]"><ArrowLeft size={14} /> Góc Audio</Link><h1 className="mt-4 text-3xl font-bold tracking-[-0.05em] text-[var(--sonic-text)]">{isNew ? 'Social Post mới' : post.title || 'Chưa đặt tiêu đề'}</h1><p className="mt-2 text-xs text-[var(--sonic-subtle)]">{dirty ? 'Có thay đổi chưa lưu' : `Đã đồng bộ · version ${post.version}`} {saving ? '· Đang xử lý...' : ''}</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => setTab(tab === 'write' ? 'preview' : 'write')} className="sonic-button sonic-button-ghost">{tab === 'write' ? 'Xem preview' : 'Tiếp tục sửa'}</button>{post.id && <Link href={`/bai-viet/${post.slug}`} target="_blank" className="sonic-button sonic-button-ghost"><ExternalLink size={15} /> Xem trang</Link>}<button type="button" disabled={saving} onClick={() => void persist()} className="sonic-button sonic-button-ghost"><Save size={15} /> Lưu</button><button type="button" disabled={saving} onClick={() => void publish()} className="sonic-button sonic-button-gold"><Rocket size={15} /> Xuất bản</button></div></header>
 
     {message && <p className="mt-5 border border-[var(--sonic-gold)]/40 bg-[var(--sonic-gold-soft)] px-4 py-3 text-sm text-[var(--sonic-gold)]">{message}</p>}
-    {conflict && <div className="mt-5 border border-red-300/30 bg-red-300/5 p-4 text-sm text-red-700 dark:text-red-100"><p>Bản trên server đang ở version {conflict.version}. Tải bản server trước khi tiếp tục để tránh ghi đè.</p><button type="button" onClick={() => { setPost(conflict); setConflict(null); setDirty(false); setMessage('Đã tải bản mới nhất từ server') }} className="sonic-button sonic-button-ghost mt-3">Dùng bản server</button></div>}
+    {conflict && <div className="mt-5 border border-[var(--danger-border)] bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger-text)]"><p>Bản trên server đang ở version {conflict.version}. Tải bản server trước khi tiếp tục để tránh ghi đè.</p><button type="button" onClick={() => { setPost(conflict); setConflict(null); setDirty(false); setMessage('Đã tải bản mới nhất từ server') }} className="sonic-button sonic-button-ghost mt-3">Dùng bản server</button></div>}
 
     {tab === 'preview' ? <div className="mx-auto mt-7 max-w-[760px]"><SocialPostCard post={post} relatedProducts={products.filter((product) => post.relatedProductIds.includes(product.id))} detail /></div> : <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <main className="space-y-6">
@@ -459,7 +462,7 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
                 <p className="mt-2 truncate text-xs text-[var(--sonic-subtle)]">{sourcePreview.sourceUrl}</p>
               </div>
             </div>
-            {sourcePreview.warning && <p className="mt-3 text-xs leading-5 text-amber-700 dark:text-amber-200">{sourcePreview.warning}</p>}
+            {sourcePreview.warning && <p className="mt-3 text-xs leading-5 text-[var(--warning-text)]">{sourcePreview.warning}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" disabled={Boolean(sourceGallery) || sourceImportLoading || sourceGalleryLoading || sourceGalleryImportLoading} onClick={() => void importSourceImage()} className="sonic-button sonic-button-gold">{sourceImportLoading ? 'Đang lưu ảnh...' : sourcePreview.imageUrl ? 'Lưu ảnh thumbnail & chuyển Native' : 'Chèn Native'}</button>
               {sourcePreview.imageUrl && <button type="button" disabled={Boolean(sourceGallery) || sourceImportLoading || sourceGalleryLoading || sourceGalleryImportLoading} onClick={() => applyNativePreview(sourcePreview)} className="sonic-button sonic-button-ghost">Native không lưu ảnh</button>}
@@ -472,7 +475,7 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
               {sourceUploadedAssets.length > 0 && <button type="button" disabled={sourceImportLoading || sourceGalleryLoading || sourceGalleryImportLoading} onClick={applyUploadedSourceImages} className="sonic-button sonic-button-gold">Gắn {sourceUploadedAssets.length} ảnh đã upload & chuyển Native</button>}
               <button type="button" disabled={sourceImportLoading || sourceGalleryLoading || sourceGalleryImportLoading} onClick={clearSourceImport} className="sonic-button sonic-button-ghost">Bỏ preview</button>
             </div>
-            {sourcePreview.kind === 'facebook' && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-[var(--sonic-gold)] pl-3 text-xs leading-5 text-[var(--sonic-muted)]"><p>Chrome Bridge: <strong className={browserBridgeAvailable ? 'text-emerald-600 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-200'}>{browserBridgeAvailable === true ? 'đã kết nối' : browserBridgeAvailable === null ? 'đang kiểm tra' : 'chưa kết nối'}</strong>. Extension chỉ trả gallery về tab này; sau khi chuyển Native, bấm <strong>Lưu</strong> ở đầu trang để ghi Social Post vào MongoDB.</p><button type="button" onClick={() => void refreshBrowserBridge()} className="text-xs font-bold text-[var(--sonic-gold)]">Kiểm tra lại</button></div>}
+            {sourcePreview.kind === 'facebook' && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-[var(--sonic-gold)] pl-3 text-xs leading-5 text-[var(--sonic-muted)]"><p>Chrome Bridge: <strong className={browserBridgeAvailable ? 'text-[var(--success-text)]' : 'text-[var(--warning-text)]'}>{browserBridgeAvailable === true ? 'đã kết nối' : browserBridgeAvailable === null ? 'đang kiểm tra' : 'chưa kết nối'}</strong>. Extension chỉ trả gallery về tab này; sau khi chuyển Native, bấm <strong>Lưu</strong> ở đầu trang để ghi Social Post vào MongoDB.</p><button type="button" onClick={() => void refreshBrowserBridge()} className="text-xs font-bold text-[var(--sonic-gold)]">Kiểm tra lại</button></div>}
           </div>}
           {sourceGallery && <div className="mt-5 border border-[var(--sonic-gold)]/30 bg-[var(--sonic-surface)] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -481,7 +484,7 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
                 <p className="mt-2 text-sm text-[var(--sonic-muted)]">Đã tìm thấy {sourceGallery.images.length} ảnh · đang chọn {selectedGalleryUrls.length}</p>
                 {sourcePostText && <p className="mt-2 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-[var(--sonic-text)]"><span className="font-bold">Nội dung đã đọc:</span> {sourcePostText}</p>}
               </div>
-              {sourceGallery.partialGallery && <p className="max-w-md text-xs leading-5 text-amber-700 dark:text-amber-200">Facebook còn báo gallery chưa mở hết. Kiểm tra session/quyền truy cập trong Chrome rồi quét lại, hoặc chọn các ảnh hiện có.</p>}
+              {sourceGallery.partialGallery && <p className="max-w-md text-xs leading-5 text-[var(--warning-text)]">Facebook còn báo gallery chưa mở hết. Kiểm tra session/quyền truy cập trong Chrome rồi quét lại, hoặc chọn các ảnh hiện có.</p>}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {sourceGallery.images.map((image, index) => {
@@ -516,10 +519,21 @@ export default function AdminSocialPostEditor({ postId }: { postId: string }) {
 
         <section className="sonic-panel p-5"><p className="sonic-label">Relations</p><label className="mt-4 block text-xs text-[var(--sonic-muted)]">Sản phẩm liên quan<select multiple value={post.relatedProductIds} onChange={(event) => update('relatedProductIds', Array.from(event.target.selectedOptions, (option) => option.value))} className="sonic-input mt-2 min-h-36">{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label><label className="mt-4 block text-xs text-[var(--sonic-muted)]">Bài kiến thức liên quan<select multiple value={post.relatedArticleIds} onChange={(event) => update('relatedArticleIds', Array.from(event.target.selectedOptions, (option) => option.value))} className="sonic-input mt-2 min-h-36">{articles.map((article) => <option key={article.id} value={article.id}>{article.title}</option>)}</select></label><p className="mt-3 text-[0.65rem] leading-5 text-[var(--sonic-subtle)]">Giữ Ctrl/Cmd để chọn nhiều quan hệ. Quan hệ giúp tăng internal link và chuyển đổi.</p></section>
 
-        <section className="sonic-panel p-5"><p className="sonic-label">Revision history</p><div className="mt-4 grid gap-3">{revisions.length === 0 ? <p className="text-xs text-[var(--sonic-subtle)]">Revision được tạo khi publish, cập nhật bài đã publish hoặc restore.</p> : revisions.map((revision) => <div key={revision.id} className="border border-[var(--sonic-line)] p-3"><div className="flex items-center gap-2"><History size={14} className="text-[var(--sonic-gold)]" /><p className="text-xs font-bold text-[var(--sonic-text)]">v{revision.version} · {revision.reason}</p></div><p className="mt-1 text-[0.65rem] text-[var(--sonic-subtle)]">{new Date(revision.createdAt).toLocaleString('vi-VN')} · {revision.actor}</p><button type="button" disabled={saving} onClick={() => void restore(revision)} className="mt-2 text-xs font-bold text-[var(--sonic-gold)]">Khôi phục</button></div>)}</div></section>
+        <section className="sonic-panel p-5"><p className="sonic-label">Revision history</p><div className="mt-4 grid gap-3">{revisions.length === 0 ? <p className="text-xs text-[var(--sonic-subtle)]">Revision được tạo khi publish, cập nhật bài đã publish hoặc restore.</p> : revisions.map((revision) => <div key={revision.id} className="border border-[var(--sonic-line)] p-3"><div className="flex items-center gap-2"><History size={14} className="text-[var(--sonic-gold)]" /><p className="text-xs font-bold text-[var(--sonic-text)]">v{revision.version} · {revision.reason}</p></div><p className="mt-1 text-[0.65rem] text-[var(--sonic-subtle)]">{new Date(revision.createdAt).toLocaleString('vi-VN')} · {revision.actor}</p><button type="button" disabled={saving} onClick={() => setRestoreTarget(revision)} className="mt-2 text-xs font-bold text-[var(--sonic-gold)]">Khôi phục</button></div>)}</div></section>
 
         <section className="sonic-panel p-5"><p className="sonic-label">Publish checklist</p><div className="mt-4 grid gap-3 text-xs leading-5"><div className="flex gap-3"><Check size={15} className={post.title && post.excerpt ? 'text-emerald-500' : 'text-[var(--sonic-subtle)]'} /><span className="text-[var(--sonic-muted)]">Có title và excerpt rõ ngữ cảnh</span></div><div className="flex gap-3"><Check size={15} className={post.text || post.media.length ? 'text-emerald-500' : 'text-[var(--sonic-subtle)]'} /><span className="text-[var(--sonic-muted)]">Có nội dung hoặc media</span></div><div className="flex gap-3"><Check size={15} className={post.relatedProductIds.length ? 'text-emerald-500' : 'text-[var(--sonic-subtle)]'} /><span className="text-[var(--sonic-muted)]">Đã gắn thiết bị nếu bài có mục đích thương mại</span></div></div></section>
       </aside>
     </div>}
+    <AdminDialog
+      open={Boolean(restoreTarget)}
+      title="Khôi phục revision?"
+      description={restoreTarget ? `Nội dung hiện tại sẽ được thay bằng revision v${restoreTarget.version}.` : undefined}
+      tone="danger"
+      confirmLabel="Khôi phục"
+      cancelLabel="Hủy"
+      busy={saving}
+      onConfirm={() => restoreTarget && void restore(restoreTarget)}
+      onClose={() => setRestoreTarget(null)}
+    />
   </div>
 }

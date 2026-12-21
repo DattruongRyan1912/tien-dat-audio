@@ -17,12 +17,14 @@ export default async function SEODashboard() {
     getSEOConfig(),
   ])
   const insights = deriveContentSEOInsights(config, posts)
-  const checklistGaps = posts.filter((post) => post.status !== 'archived' && (!post.seo.metaTitle || !post.seo.metaDescription || !post.reviewer)).length
+  const checklistGaps = posts.filter(
+    (post) => post.status !== 'archived' && (!post.seo.metaTitle || !post.seo.metaDescription || !post.reviewer),
+  ).length
   const publishedArticles = posts.filter((post) => post.status === 'published').length
 
   const kpiCards = [
     { label: 'Phiên truy cập / 30d', value: String(growth.sessions) },
-    { label: 'Tỷ lệ có ý định liên hệ', value: `${growth.contactIntentRate}%`, note: `${growth.contactIntentSessions} phiên` },
+    { label: 'Ý định liên hệ', value: `${growth.contactIntentRate}%`, note: `${growth.contactIntentSessions} phiên` },
     { label: 'Lượt bấm Zalo', value: String(growth.zaloClicks) },
     { label: 'Lượt bấm gọi điện', value: String(growth.phoneClicks) },
     { label: 'Lượt chỉ đường', value: String(growth.mapClicks) },
@@ -48,63 +50,66 @@ export default async function SEODashboard() {
   ]
 
   return (
-    <div className="mx-auto max-w-[1400px] min-w-0 pb-20">
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+    <div className="min-w-0 pb-10">
+      <div className="page-header">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--sonic-gold-hover)]">SEO &amp; Hành vi chuyển đổi / 30 ngày</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-[-0.04em] text-[var(--sonic-text-strong)] sm:text-4xl">Bảng điều khiển chuyển đổi.</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--sonic-text)]">
-            Tổng hợp dữ liệu thật từ MongoDB (không gồm trang quản trị). Không dùng số liệu giả lập hay điểm xếp hạng ảo.
+          <h1 className="page-title">Bảng điều khiển chuyển đổi</h1>
+          <p className="page-subtitle">
+            Tổng hợp hành vi 30 ngày gần nhất từ MongoDB (không tính trang quản trị).
           </p>
         </div>
-        <Link
-          href="/admin/seo/strategy"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-[var(--sonic-gold-hover)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-[var(--sonic-button-text)] transition-opacity hover:opacity-90"
-        >
-          <span>Mở keyword map</span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
+        <div className="page-actions">
+          <Link href="/admin/seo/strategy" className="btn btn-primary">
+            <span>Mở keyword map</span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
 
       {/* Primary Behavior & Conversion KPIs */}
-      <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Chỉ số chuyển đổi 30 ngày">
         {kpiCards.map((card) => (
-          <div key={card.label} className="sonic-panel min-w-0 rounded-md p-4 sm:p-5">
-            <p className="text-2xl font-bold tabular-nums text-[var(--sonic-text-strong)] sm:text-3xl">{card.value}</p>
-            <p className="mt-1.5 text-xs font-semibold text-[var(--sonic-text)]">{card.label}</p>
-            {card.note && <p className="mt-0.5 text-xs tabular-nums text-[var(--sonic-muted)]">{card.note}</p>}
+          <div key={card.label} className="stat-card">
+            <p className="stat-value tabular-nums">{card.value}</p>
+            <p className="stat-label">{card.label}</p>
+            {card.note && <p className="stat-subtext tabular-nums">{card.note}</p>}
           </div>
         ))}
       </section>
 
       {/* SEO Health Summary */}
-      <section className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <section className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan sức khỏe SEO">
         {seoCards.map((card) => (
-          <div key={card.label} className="sonic-panel flex min-w-0 items-center justify-between rounded-md px-5 py-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--sonic-muted)]">{card.label}</span>
-            <span className="text-xl font-bold tabular-nums text-[var(--sonic-text-strong)]">{card.value}</span>
+          <div key={card.label} className="card flex items-center justify-between gap-3 py-4">
+            <span className="text-xs font-semibold text-[var(--muted)]">{card.label}</span>
+            <span className="text-xl font-bold tabular-nums text-[var(--text)]">{card.value}</span>
           </div>
         ))}
       </section>
 
       {/* Scroll Funnel & Traffic Sources */}
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section data-testid="dashboard-scroll-funnel" className="sonic-panel min-w-0 rounded-md p-5 sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Mức độ đọc nội dung</p>
-          <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Phễu cuộn trang</h2>
-          <p className="mt-1 text-xs text-[var(--sonic-muted)]">Số cặp (phiên, đường dẫn) thực tế đạt từng mốc cuộn trên trang công khai.</p>
-          <div className="mt-5 grid gap-3.5">
+      <div className="dashboard-split">
+        <section data-testid="dashboard-scroll-funnel" className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Phễu cuộn trang</h2>
+              <p className="page-subtitle">Số cặp (phiên, đường dẫn) đạt từng mốc cuộn thực tế.</p>
+            </div>
+          </div>
+          <div className="grid gap-3.5">
             {scrollSteps.map((step) => {
               const pct = growth.scrollFunnel.p25 > 0 ? computePercentage(step.count, scrollMax) : 0
               return (
                 <div key={step.label} className="min-w-0">
-                  <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-                    <span className="font-semibold text-[var(--sonic-text)]">{step.label}</span>
-                    <span className="tabular-nums text-[var(--sonic-muted)]">{step.count} lượt ({pct}%)</span>
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold text-[var(--text)]">{step.label}</span>
+                    <span className="tabular-nums text-[var(--muted)]">
+                      {step.count} lượt ({pct}%)
+                    </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-sm bg-[var(--sonic-surface-raised)]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-sm bg-[var(--surface-subtle)]">
                     <div
-                      className="h-full rounded-sm bg-[var(--sonic-gold-hover)] transition-all"
+                      className="h-full rounded-sm bg-[var(--accent)]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -114,115 +119,126 @@ export default async function SEODashboard() {
           </div>
         </section>
 
-        <section data-testid="dashboard-traffic-sources" className="sonic-panel min-w-0 overflow-hidden rounded-md">
-          <div className="border-b border-[var(--sonic-line)] px-5 py-4 sm:px-6">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Nguồn truy cập</p>
-            <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Chuyển đổi theo nguồn (first-touch)</h2>
+        <section data-testid="dashboard-traffic-sources" className="table-wrap">
+          <div className="border-b border-[var(--border)] px-5 py-4">
+            <h2 className="card-title">Chuyển đổi theo nguồn (first-touch)</h2>
+            <p className="page-subtitle">Phân bổ phiên truy cập theo nguồn đầu tiên.</p>
           </div>
           {growth.topSources.length ? (
             <div className="max-w-full overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-left text-xs">
+              <table className="admin-table min-w-[420px]">
                 <thead>
-                  <tr className="bg-[var(--sonic-surface-raised)] text-[var(--sonic-text)]">
-                    <th className="px-4 py-3 font-semibold">Nguồn</th>
-                    <th className="px-4 py-3 text-right font-semibold">Phiên</th>
-                    <th className="px-4 py-3 text-right font-semibold">Có ý định liên hệ</th>
-                    <th className="px-4 py-3 text-right font-semibold">Tỷ lệ</th>
+                  <tr>
+                    <th>Nguồn</th>
+                    <th className="text-right">Phiên</th>
+                    <th className="text-right">Ý định liên hệ</th>
+                    <th className="text-right">Tỷ lệ</th>
                   </tr>
                 </thead>
                 <tbody>
                   {growth.topSources.map((row) => (
-                    <tr key={row.source} className="border-t border-[var(--sonic-line)] text-[var(--sonic-text)]">
-                      <td className="px-4 py-3 font-semibold text-[var(--sonic-text-strong)]">{row.source}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{row.sessions}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{row.intentSessions}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-[var(--sonic-gold-hover)]">{row.conversionRate}%</td>
+                    <tr key={row.source}>
+                      <td className="font-semibold text-[var(--text)]">{row.source}</td>
+                      <td className="text-right tabular-nums">{row.sessions}</td>
+                      <td className="text-right tabular-nums">{row.intentSessions}</td>
+                      <td className="text-right font-semibold tabular-nums text-[var(--accent-text)]">
+                        {row.conversionRate}%
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="px-5 py-8 text-sm text-[var(--sonic-muted)] sm:px-6">Chưa có phiên truy cập được ghi nhận trong 30 ngày gần nhất.</p>
+            <p className="px-5 py-8 text-sm text-[var(--muted)]">
+              Chưa có phiên truy cập được ghi nhận trong 30 ngày gần nhất.
+            </p>
           )}
         </section>
       </div>
 
       {/* Top Paths */}
-      <section data-testid="dashboard-top-paths" className="sonic-panel mt-8 min-w-0 overflow-hidden rounded-md">
-        <div className="border-b border-[var(--sonic-line)] px-5 py-4 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Trang đích hiệu quả</p>
-          <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Top trang có lượt xem &amp; tương tác</h2>
+      <section data-testid="dashboard-top-paths" className="table-wrap mt-6">
+        <div className="border-b border-[var(--border)] px-5 py-4">
+          <h2 className="card-title">Top trang có lượt xem &amp; tương tác</h2>
+          <p className="page-subtitle">Đường dẫn công khai thu hút nhiều lượt đọc và hành động liên hệ nhất.</p>
         </div>
         {growth.topPaths.length ? (
           <div className="max-w-full overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+            <table className="admin-table min-w-[600px]">
               <thead>
-                <tr className="bg-[var(--sonic-surface-raised)] text-[var(--sonic-text)]">
-                  <th className="px-4 py-3 font-semibold">Đường dẫn</th>
-                  <th className="px-4 py-3 text-right font-semibold">Lượt xem</th>
-                  <th className="px-4 py-3 text-right font-semibold">Tương tác liên hệ</th>
-                  <th className="px-4 py-3 text-right font-semibold">Cuộn 50%</th>
-                  <th className="px-4 py-3 text-right font-semibold">Cuộn 100%</th>
-                  <th className="px-4 py-3 text-right font-semibold">Đọc TB</th>
+                <tr>
+                  <th>Đường dẫn</th>
+                  <th className="text-right">Lượt xem</th>
+                  <th className="text-right">Tương tác</th>
+                  <th className="text-right">Cuộn 50%</th>
+                  <th className="text-right">Cuộn 100%</th>
+                  <th className="text-right">Đọc TB</th>
                 </tr>
               </thead>
               <tbody>
                 {growth.topPaths.map((row) => (
-                  <tr key={row.path} className="border-t border-[var(--sonic-line)] text-[var(--sonic-text)]">
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--sonic-text-strong)]">{row.path}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.views}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.intentEvents}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.scroll50}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.scroll100}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatDurationSeconds(row.avgEngagedSeconds)}</td>
+                  <tr key={row.path}>
+                    <td className="mono text-xs font-medium text-[var(--text)]">{row.path}</td>
+                    <td className="text-right tabular-nums">{row.views}</td>
+                    <td className="text-right tabular-nums">{row.intentEvents}</td>
+                    <td className="text-right tabular-nums">{row.scroll50}</td>
+                    <td className="text-right tabular-nums">{row.scroll100}</td>
+                    <td className="text-right tabular-nums">{formatDurationSeconds(row.avgEngagedSeconds)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="px-5 py-8 text-sm text-[var(--sonic-muted)] sm:px-6">Chưa có event trang công khai nào trong 30 ngày gần nhất.</p>
+          <p className="px-5 py-8 text-sm text-[var(--muted)]">
+            Chưa có event trang công khai nào trong 30 ngày gần nhất.
+          </p>
         )}
       </section>
 
       {/* Top Articles & Top Products */}
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section data-testid="dashboard-top-articles" className="sonic-panel min-w-0 overflow-hidden rounded-md">
-          <div className="border-b border-[var(--sonic-line)] px-5 py-4 sm:px-6">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Hiệu suất bài viết</p>
-            <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Bài kiến thức có lượt xem</h2>
+      <div className="dashboard-split">
+        <section data-testid="dashboard-top-articles" className="table-wrap">
+          <div className="border-b border-[var(--border)] px-5 py-4">
+            <h2 className="card-title">Bài kiến thức có lượt xem</h2>
+            <p className="page-subtitle">Hiệu suất chuyển đổi theo từng bài viết.</p>
           </div>
           {growth.topArticles.length ? (
             <div className="max-w-full overflow-x-auto">
-              <table className="w-full min-w-[460px] border-collapse text-left text-xs">
+              <table className="admin-table min-w-[460px]">
                 <thead>
-                  <tr className="bg-[var(--sonic-surface-raised)] text-[var(--sonic-text)]">
-                    <th className="px-4 py-3 font-semibold">Bài viết</th>
-                    <th className="px-4 py-3 text-right font-semibold">Xem</th>
-                    <th className="px-4 py-3 text-right font-semibold">CTA</th>
-                    <th className="px-4 py-3 text-right font-semibold">Zalo</th>
-                    <th className="px-4 py-3 text-right font-semibold">Gọi</th>
+                  <tr>
+                    <th>Bài viết</th>
+                    <th className="text-right">Xem</th>
+                    <th className="text-right">CTA</th>
+                    <th className="text-right">Zalo</th>
+                    <th className="text-right">Gọi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {growth.topArticles.map((row) => {
                     const post = posts.find((item) => item.id === row.postId)
                     return (
-                      <tr key={row.postId} className="border-t border-[var(--sonic-line)] text-[var(--sonic-text)]">
-                        <td className="px-4 py-3">
+                      <tr key={row.postId}>
+                        <td>
                           {post ? (
-                            <Link href={`/kien-thuc/${post.slug}`} target="_blank" className="font-semibold text-[var(--sonic-text-strong)] hover:text-[var(--sonic-gold-hover)] hover:underline">
+                            <Link
+                              href={`/kien-thuc/${post.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-[var(--text)] hover:text-[var(--accent-text)] hover:underline"
+                            >
                               {post.title}
                             </Link>
                           ) : (
-                            <span className="font-mono text-[var(--sonic-text-strong)]">{row.postId}</span>
+                            <span className="mono text-xs text-[var(--text)]">{row.postId}</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.views}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.ctas}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.zaloClicks}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.phoneClicks}</td>
+                        <td className="text-right tabular-nums">{row.views}</td>
+                        <td className="text-right tabular-nums">{row.ctas}</td>
+                        <td className="text-right tabular-nums">{row.zaloClicks}</td>
+                        <td className="text-right tabular-nums">{row.phoneClicks}</td>
                       </tr>
                     )
                   })}
@@ -230,43 +246,50 @@ export default async function SEODashboard() {
               </table>
             </div>
           ) : (
-            <p className="px-5 py-8 text-sm text-[var(--sonic-muted)] sm:px-6">Chưa có event bài viết trong 30 ngày gần nhất.</p>
+            <p className="px-5 py-8 text-sm text-[var(--muted)]">
+              Chưa có event bài viết trong 30 ngày gần nhất.
+            </p>
           )}
         </section>
 
-        <section data-testid="dashboard-top-products" className="sonic-panel min-w-0 overflow-hidden rounded-md">
-          <div className="border-b border-[var(--sonic-line)] px-5 py-4 sm:px-6">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Hiệu suất sản phẩm</p>
-            <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Sản phẩm được quan tâm</h2>
+        <section data-testid="dashboard-top-products" className="table-wrap">
+          <div className="border-b border-[var(--border)] px-5 py-4">
+            <h2 className="card-title">Sản phẩm được quan tâm</h2>
+            <p className="page-subtitle">Sản phẩm tạo nhiều CTA và lượt bấm Zalo.</p>
           </div>
           {growth.topProducts.length ? (
             <div className="max-w-full overflow-x-auto">
-              <table className="w-full min-w-[420px] border-collapse text-left text-xs">
+              <table className="admin-table min-w-[420px]">
                 <thead>
-                  <tr className="bg-[var(--sonic-surface-raised)] text-[var(--sonic-text)]">
-                    <th className="px-4 py-3 font-semibold">Sản phẩm</th>
-                    <th className="px-4 py-3 text-right font-semibold">Xem</th>
-                    <th className="px-4 py-3 text-right font-semibold">CTA</th>
-                    <th className="px-4 py-3 text-right font-semibold">Zalo</th>
+                  <tr>
+                    <th>Sản phẩm</th>
+                    <th className="text-right">Xem</th>
+                    <th className="text-right">CTA</th>
+                    <th className="text-right">Zalo</th>
                   </tr>
                 </thead>
                 <tbody>
                   {growth.topProducts.map((row) => {
                     const product = products.find((item) => item.id === row.productId)
                     return (
-                      <tr key={row.productId} className="border-t border-[var(--sonic-line)] text-[var(--sonic-text)]">
-                        <td className="px-4 py-3">
+                      <tr key={row.productId}>
+                        <td>
                           {product ? (
-                            <Link href={`/san-pham/${product.slug}`} target="_blank" className="font-semibold text-[var(--sonic-text-strong)] hover:text-[var(--sonic-gold-hover)] hover:underline">
+                            <Link
+                              href={`/san-pham/${product.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-[var(--text)] hover:text-[var(--accent-text)] hover:underline"
+                            >
                               {product.name}
                             </Link>
                           ) : (
-                            <span className="font-mono text-[var(--sonic-text-strong)]">{row.productId}</span>
+                            <span className="mono text-xs text-[var(--text)]">{row.productId}</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.views}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.ctas}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">{row.zaloClicks}</td>
+                        <td className="text-right tabular-nums">{row.views}</td>
+                        <td className="text-right tabular-nums">{row.ctas}</td>
+                        <td className="text-right tabular-nums">{row.zaloClicks}</td>
                       </tr>
                     )
                   })}
@@ -274,36 +297,61 @@ export default async function SEODashboard() {
               </table>
             </div>
           ) : (
-            <p className="px-5 py-8 text-sm text-[var(--sonic-muted)] sm:px-6">Chưa có event sản phẩm trong 30 ngày gần nhất.</p>
+            <p className="px-5 py-8 text-sm text-[var(--muted)]">
+              Chưa có event sản phẩm trong 30 ngày gần nhất.
+            </p>
           )}
         </section>
       </div>
 
       {/* SEO Coverage & Cannibalization */}
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="sonic-panel min-w-0 rounded-md p-5 sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Coverage gaps</p>
-          <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Keyword cần content</h2>
-          <div className="mt-5 grid gap-3">
-            {insights.uncoveredKeywords.length ? insights.uncoveredKeywords.map(({ keyword }) => (
-              <div key={keyword.id} className="flex flex-col gap-1 border-t border-[var(--sonic-line)] pt-3 text-sm text-[var(--sonic-text)] sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <span className="min-w-0 break-words font-medium">{keyword.term}</span>
-                <span className="min-w-0 break-all text-xs text-[var(--sonic-muted)] sm:max-w-[55%] sm:break-words sm:text-right">{keyword.targetPage}</span>
-              </div>
-            )) : <p className="text-sm text-[var(--sonic-muted)]">Chưa có keyword orphan.</p>}
+      <div className="dashboard-split">
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Keyword cần content</h2>
+              <p className="page-subtitle">Coverage gaps — chưa có bài viết phủ.</p>
+            </div>
+          </div>
+          <div className="divide-y divide-[var(--border)]">
+            {insights.uncoveredKeywords.length ? (
+              insights.uncoveredKeywords.map(({ keyword }) => (
+                <div
+                  key={keyword.id}
+                  className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                >
+                  <span className="min-w-0 break-words font-medium text-[var(--text)]">{keyword.term}</span>
+                  <span className="mono min-w-0 break-all text-xs text-[var(--muted)] sm:max-w-[55%] sm:break-words sm:text-right">
+                    {keyword.targetPage}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="py-2 text-sm text-[var(--muted)]">Chưa có keyword orphan.</p>
+            )}
           </div>
         </section>
 
-        <section className="sonic-panel min-w-0 rounded-md p-5 sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--sonic-gold-hover)]">Cannibalization</p>
-          <h2 className="mt-2 text-xl font-bold text-[var(--sonic-text-strong)]">Cùng keyword, nhiều bài published</h2>
-          <div className="mt-5 grid gap-3">
-            {insights.cannibalizedKeywords.length ? insights.cannibalizedKeywords.map(({ keyword, publishedPostIds }) => (
-              <p key={keyword.id} className="border-t border-[var(--sonic-line)] pt-3 text-sm font-medium text-[var(--sonic-text)]">
-                {keyword.term}
-                <span className="mt-1 block text-xs font-normal text-[var(--sonic-muted)]">{publishedPostIds.length} bài — cần chọn URL chính</span>
-              </p>
-            )) : <p className="text-sm text-[var(--sonic-muted)]">Chưa phát hiện cannibalization.</p>}
+        <section className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">Cùng keyword, nhiều bài published</h2>
+              <p className="page-subtitle">Cannibalization — cần chọn URL chính.</p>
+            </div>
+          </div>
+          <div className="divide-y divide-[var(--border)]">
+            {insights.cannibalizedKeywords.length ? (
+              insights.cannibalizedKeywords.map(({ keyword, publishedPostIds }) => (
+                <div key={keyword.id} className="py-3 text-sm">
+                  <p className="font-medium text-[var(--text)]">{keyword.term}</p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {publishedPostIds.length} bài published — cần chọn URL chính
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="py-2 text-sm text-[var(--muted)]">Chưa phát hiện cannibalization.</p>
+            )}
           </div>
         </section>
       </div>
