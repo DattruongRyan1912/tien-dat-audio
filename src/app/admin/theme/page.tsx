@@ -14,7 +14,7 @@ export default function AdminThemeInfoPage() {
       <section className="card max-w-2xl">
         <h2 className="card-title">Cơ chế giao diện hiện tại</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          Trang quản trị sử dụng chuẩn Soft Neutral nền sáng cố định để giảm mỏi mắt khi thao tác lâu. Website công khai hỗ trợ chuyển đổi sáng/tối trực tiếp ở thanh điều hướng và lưu lựa chọn trên trình duyệt khách truy cập.
+          Trang quản trị sử dụng chuẩn Soft Neutral nền sáng cố định để giảm mỏi mắt khi thao tác lâu. Website công khai sử dụng giao diện sáng mặc định và đã tắt nút chuyển đổi sáng/tối trên thanh điều hướng.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href="/" className="btn btn-primary">

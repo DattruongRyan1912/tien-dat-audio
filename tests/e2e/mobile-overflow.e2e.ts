@@ -180,17 +180,29 @@ test('Mobile horizontal overflow regression and interactive layout suite', async
           (el) => el.getBoundingClientRect().width > 0,
         )
         const toastRect = document.querySelector('[data-testid="toast-container"]')?.getBoundingClientRect()
+        const hotlineTarget = document.querySelector('header a[aria-label="Gọi tư vấn báo giá 0934 995 657"]')
+        let hotlineHitOk = false
+        if (hotlineTarget) {
+          const r = hotlineTarget.getBoundingClientRect()
+          const hitEl = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          hotlineHitOk = Boolean(hitEl && hotlineTarget.contains(hitEl) && !hitEl.closest('[data-testid="toast-container"]'))
+        }
         return {
           scrollW: document.documentElement.scrollWidth,
           searchVisible,
           hotlineTextVisible,
+          hotlineHitOk,
           toastWidth: toastRect ? Math.round(toastRect.width) : null,
         }
       })
       assert.ok(d1280.scrollW <= 1280, `Desktop scrollW=${d1280.scrollW}`)
       assert.equal(d1280.searchVisible, true)
       assert.equal(d1280.hotlineTextVisible, true)
+      assert.equal(d1280.hotlineHitOk, true, 'Desktop hotline must not be intercepted by ToastContainer')
       assert.equal(d1280.toastWidth, 384)
+      assert.equal(await page.locator('header button[aria-label^="Chuyển sang giao diện"]').count(), 0)
+      assert.equal(await page.locator('button[aria-label*="giao diện"]').count(), 0)
+      assert.equal(await page.locator('button[title*="giao diện"]').count(), 0)
     } finally {
       await context.close()
     }
@@ -243,18 +255,67 @@ test('Mobile horizontal overflow regression and interactive layout suite', async
       await page.waitForTimeout(100)
       assert.equal(await page.locator('button[aria-label="Mở menu"]').isVisible(), true)
 
-      // TC4.2 ThemeToggle click (verifies ToastContainer does not intercept clicks)
-      const initialTheme = await page.evaluate(() => document.documentElement.dataset.theme)
-      assert.equal(initialTheme, 'light')
-      await page.click('header button[aria-label^="Chuyển sang giao diện"]')
-      await page.waitForTimeout(150)
-      const toggled = await page.evaluate(() => ({
-        theme: document.documentElement.dataset.theme,
-        scrollW: document.documentElement.scrollWidth,
-      }))
-      assert.equal(toggled.theme, 'dark')
-      assert.ok(toggled.scrollW <= 320)
-      await page.click('header button[aria-label^="Chuyển sang giao diện"]')
+      // TC4.2 Theme toggle removed & ToastContainer does not intercept header controls
+      assert.equal(await page.locator('header button[aria-label^="Chuyển sang giao diện"]').count(), 0)
+      assert.equal(await page.locator('button[aria-label*="giao diện"]').count(), 0)
+      assert.equal(await page.locator('button[title*="giao diện"]').count(), 0)
+
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(100)
+      const mobileState = await page.evaluate(() => {
+        const root = document.documentElement
+        const checks = ['button[aria-label="Mở menu"]', 'header a[aria-label="Gọi tư vấn báo giá 0934 995 657"]'].map(
+          (selector) => {
+            const target = document.querySelector(selector)
+            if (!target) return { selector, ok: false }
+            const r = target.getBoundingClientRect()
+            const hitEl = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+            return {
+              selector,
+              ok: Boolean(hitEl && target.contains(hitEl) && !hitEl.closest('[data-testid="toast-container"]')),
+            }
+          },
+        )
+        return {
+          theme: root.dataset.theme,
+          hasLightClass: root.classList.contains('light'),
+          hasDarkClass: root.classList.contains('dark'),
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          scrollW: root.scrollWidth,
+          checks,
+        }
+      })
+      assert.equal(mobileState.theme, 'light')
+      assert.equal(mobileState.hasLightClass, true)
+      assert.equal(mobileState.hasDarkClass, false)
+      assert.equal(mobileState.bodyBg, 'rgb(244, 246, 248)')
+      assert.ok(mobileState.scrollW <= 320, `Mobile scrollW=${mobileState.scrollW}`)
+      for (const check of mobileState.checks) {
+        assert.equal(check.ok, true, `Header control ${check.selector} must not be intercepted by ToastContainer`)
+      }
+
+      // TC4.2b Fresh mobile context with OS dark preference still lands in light mode without toggle
+      const darkOsContext = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' })
+      const darkOsPage = await darkOsContext.newPage()
+      try {
+        await darkOsPage.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' })
+        await darkOsPage.waitForTimeout(200)
+        assert.equal(await darkOsPage.locator('header button[aria-label^="Chuyển sang giao diện"]').count(), 0)
+        const darkOsState = await darkOsPage.evaluate(() => ({
+          theme: document.documentElement.dataset.theme,
+          hasLightClass: document.documentElement.classList.contains('light'),
+          hasDarkClass: document.documentElement.classList.contains('dark'),
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          scrollW: document.documentElement.scrollWidth,
+        }))
+        assert.equal(darkOsState.theme, 'light')
+        assert.equal(darkOsState.hasLightClass, true)
+        assert.equal(darkOsState.hasDarkClass, false)
+        assert.equal(darkOsState.bodyBg, 'rgb(244, 246, 248)')
+        assert.ok(darkOsState.scrollW <= 390, `Dark OS mobile scrollW=${darkOsState.scrollW}`)
+      } finally {
+        await darkOsContext.close()
+      }
 
       // TC4.3 Mobile search submission
       await searchInput.fill('loa')

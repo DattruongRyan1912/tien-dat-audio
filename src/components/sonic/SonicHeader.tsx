@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Menu, Phone, Search, X } from 'lucide-react'
 import { useState } from 'react'
-import ThemeToggle from '@/components/ui/ThemeToggle'
 
 const navItems = [
   { label: '🔥 Dàn Karaoke Bán Chạy', href: '/combos' },
@@ -103,8 +102,6 @@ export default function SonicHeader() {
                 <strong className="block text-sm font-black text-[#b71c1c] sm:text-base">0934.995.657</strong>
               </div>
             </a>
-
-            <ThemeToggle />
 
             {/* Mobile Menu Button */}
             <button
