@@ -8,6 +8,7 @@ import { listSocialPosts } from '@/modules/social/application/social-post-servic
 import { isSocialHubEnabled } from '@/modules/social/domain/feature-flag'
 import SocialPostCard from '@/components/social/SocialPostCard'
 import SocialRelatedProduct from '@/components/social/SocialRelatedProduct'
+import { shouldNoFollowHref } from '@/lib/seo-crawl'
 import { generateSEOMetadata } from '@/lib/seo'
 import { getBusinessProfile, formatPhoneHref } from '@/lib/business-profile'
 
@@ -36,6 +37,15 @@ function queryLink(params: { q?: string; category?: string }, next: { category?:
   return `/bai-viet${query ? `?${query}` : ''}`
 }
 
+function pageLink(params: { q?: string; category?: string }, targetPage: number) {
+  const values = new URLSearchParams()
+  if (params.q) values.set('q', params.q)
+  if (params.category) values.set('category', params.category)
+  if (targetPage > 1) values.set('page', String(targetPage))
+  const query = values.toString()
+  return `/bai-viet${query ? `?${query}` : ''}`
+}
+
 export default async function SocialHubPage({
   searchParams,
 }: {
@@ -53,7 +63,7 @@ export default async function SocialHubPage({
   const phoneHref = formatPhoneHref(profile.phone)
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-28 pb-20 md:pt-36">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-5 pb-20 md:pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-slate-500">
@@ -99,8 +109,12 @@ export default async function SocialHubPage({
 
         {/* Category Filter Chips */}
         <nav className="mb-8 flex gap-2 overflow-x-auto pb-2" aria-label="Lọc chuyên mục Góc Audio">
+          {(() => {
+            const allHref = queryLink(params, { category: '' })
+            return (
           <Link
-            href={queryLink(params, { category: '' })}
+            href={allHref}
+            rel={shouldNoFollowHref(allHref) ? 'nofollow' : undefined}
             className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
               !params.category
                 ? 'bg-[#d32f2f] text-white shadow-sm'
@@ -109,10 +123,15 @@ export default async function SocialHubPage({
           >
             Tất cả
           </Link>
-          {SOCIAL_CATEGORIES.map((category) => (
+            )
+          })()}
+          {SOCIAL_CATEGORIES.map((category) => {
+            const categoryHref = queryLink(params, { category })
+            return (
             <Link
               key={category}
-              href={queryLink(params, { category })}
+              href={categoryHref}
+              rel={shouldNoFollowHref(categoryHref) ? 'nofollow' : undefined}
               className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
                 params.category === category
                   ? 'bg-[#d32f2f] text-white shadow-sm'
@@ -121,7 +140,8 @@ export default async function SocialHubPage({
             >
               {category}
             </Link>
-          ))}
+            )
+          })}
         </nav>
 
         {/* Feed & Sidebar Grid */}
@@ -162,7 +182,10 @@ export default async function SocialHubPage({
             )}
 
             {/* Pagination */}
-            {totalPages > 1 && (
+            {totalPages > 1 && (() => {
+              const prevHref = pageLink(params, page - 1)
+              const nextHref = pageLink(params, page + 1)
+              return (
               <nav
                 className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                 aria-label="Phân trang"
@@ -170,11 +193,8 @@ export default async function SocialHubPage({
                 <div>
                   {page > 1 ? (
                     <Link
-                      href={`/bai-viet?${new URLSearchParams({
-                        ...(params.q ? { q: params.q } : {}),
-                        ...(params.category ? { category: params.category } : {}),
-                        page: String(page - 1),
-                      })}`}
+                      href={prevHref}
+                      rel={shouldNoFollowHref(prevHref, { allowSingleParams: ['page'] }) ? 'nofollow' : undefined}
                       className="text-xs font-bold text-[#d32f2f] hover:underline"
                     >
                       ← Trang trước
@@ -189,11 +209,8 @@ export default async function SocialHubPage({
                 <div>
                   {page < totalPages ? (
                     <Link
-                      href={`/bai-viet?${new URLSearchParams({
-                        ...(params.q ? { q: params.q } : {}),
-                        ...(params.category ? { category: params.category } : {}),
-                        page: String(page + 1),
-                      })}`}
+                      href={nextHref}
+                      rel={shouldNoFollowHref(nextHref, { allowSingleParams: ['page'] }) ? 'nofollow' : undefined}
                       className="text-xs font-bold text-[#d32f2f] hover:underline"
                     >
                       Trang sau →
@@ -203,7 +220,8 @@ export default async function SocialHubPage({
                   )}
                 </div>
               </nav>
-            )}
+              )
+            })()}
           </main>
 
           {/* Sidebar: 4 cols */}

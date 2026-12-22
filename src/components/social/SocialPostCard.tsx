@@ -21,7 +21,7 @@ export default function SocialPostCard({ post, relatedProducts = [], detail = fa
     {post.postType === 'facebook_embed' ? <SocialFacebookEmbed url={post.facebookEmbedUrl || post.facebookSourceUrl} /> : <SocialMediaGallery media={post.media} priority={priorityMedia || detail} />}
     {links.map((link) => <SocialLinkPreview key={link.url} link={link} />)}
     {relatedProducts.length > 0 && <section className="mt-5 border-t border-[var(--sonic-line)] pt-4"><p className="sonic-label text-[var(--sonic-subtle)]">Thiết bị trong bài</p><div className="mt-3">{relatedProducts.slice(0, 3).map((product) => <SocialRelatedProduct key={product.id} product={product} />)}</div></section>}
-    {post.tags.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{post.tags.map((tag) => <Link key={tag} href={`/bai-viet?category=${encodeURIComponent(post.category)}`} className="text-xs text-[var(--sonic-gold)]">#{tag.replace(/^#/, '')}</Link>)}</div>}
+    {post.tags.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{post.tags.map((tag) => <Link key={tag} href={`/bai-viet?category=${encodeURIComponent(post.category)}`} rel="nofollow" className="text-xs text-[var(--sonic-gold)]">#{tag.replace(/^#/, '')}</Link>)}</div>}
     <SocialPostActions url={postUrl} />
   </article>
 }

@@ -177,14 +177,14 @@ export default async function HomePage() {
           <Link href="/products" className="rounded-full bg-[#d32f2f] px-4 py-2 text-white shadow-xs">
             🔥 Tất Cả Cấu Hình
           </Link>
-          <Link href="/products?budget=under20" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
-            Dàn Dưới 20 Triệu (Tiết kiệm)
+          <Link href="/combos" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
+            Dàn Karaoke Trọn Gói
           </Link>
-          <Link href="/products?budget=mid" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
-            Dàn 25 - 40 Triệu (Bán chạy)
-          </Link>
-          <Link href="/products?budget=pro" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
-            Dàn Trên 50 Triệu (Cao cấp)
+          <a href="#du-toan-dan-karaoke" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
+            Dự Toán Theo Ngân Sách
+          </a>
+          <Link href="/products?category=loa-thung" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
+            Loa Thùng Karaoke
           </Link>
           <Link href="/products?category=vang-so" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f]">
             Vang Số Cắt Hú Rời
@@ -219,7 +219,7 @@ export default async function HomePage() {
         </div>
 
         {/* Interactive Calculator Section */}
-        <div className="mb-14">
+        <div id="du-toan-dan-karaoke" className="mb-14 scroll-mt-28">
           <HomeKaraokeCalculator />
         </div>
 

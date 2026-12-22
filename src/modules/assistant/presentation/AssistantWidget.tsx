@@ -29,8 +29,22 @@ function sourceLabel(source: AssistantSource) {
   return labels[source.type]
 }
 
-export default function AssistantWidget({ initialOpen = false }: { initialOpen?: boolean }) {
-  const [open, setOpen] = useState(initialOpen)
+export default function AssistantWidget({
+  initialOpen = false,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  initialOpen?: boolean
+  open?: boolean
+  onOpenChange?: (next: boolean) => void
+}) {
+  const [internalOpen, setInternalOpen] = useState(initialOpen)
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen
+  const setOpen = (next: boolean | ((current: boolean) => boolean)) => {
+    const resolved = typeof next === 'function' ? next(open) : next
+    if (controlledOpen === undefined) setInternalOpen(resolved)
+    onOpenChange?.(resolved)
+  }
   const [messages, setMessages] = useState<DisplayMessage[]>([greeting])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -40,10 +54,15 @@ export default function AssistantWidget({ initialOpen = false }: { initialOpen?:
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
-    function close(event: KeyboardEvent) { if (event.key === 'Escape') setOpen(false) }
+    function close(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        if (controlledOpen === undefined) setInternalOpen(false)
+        onOpenChange?.(false)
+      }
+    }
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
-  }, [open])
+  }, [open, controlledOpen, onOpenChange])
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, loading, negativeFeedback])
 
@@ -96,8 +115,8 @@ export default function AssistantWidget({ initialOpen = false }: { initialOpen?:
     setNegativeFeedback(null)
   }
 
-  return <div className="fixed bottom-5 left-4 z-40 md:bottom-8 md:left-7">
-    {open && <section role="dialog" aria-label="Trợ lý tư vấn Tiến Đạt Audio" className="mb-3 flex h-[min(680px,calc(100vh-110px))] w-[min(420px,calc(100vw-32px))] flex-col overflow-hidden border border-[var(--sonic-line)] bg-[var(--sonic-surface)] shadow-2xl">
+  return <div className={`${open ? 'fixed inset-x-0 bottom-[calc(53px+env(safe-area-inset-bottom))] z-[45] px-2 pb-2' : 'hidden md:block'} md:fixed md:inset-x-auto md:bottom-8 md:left-7 md:z-40 md:px-0 md:pb-0`}>
+    {open && <section role="dialog" aria-label="Trợ lý tư vấn Tiến Đạt Audio" className="flex h-[min(560px,calc(100dvh-128px-env(safe-area-inset-bottom)))] w-full flex-col overflow-hidden border border-[var(--sonic-line)] bg-[var(--sonic-surface)] shadow-2xl md:mb-3 md:h-[min(680px,calc(100vh-110px))] md:w-[min(420px,calc(100vw-32px))]">
       <header className="flex items-center justify-between border-b border-[var(--sonic-line)] px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center bg-[var(--sonic-gold)] text-[var(--sonic-button-text)]"><Sparkles size={17} /></span><div><p className="text-sm font-bold text-[var(--sonic-text)]">Trợ lý âm thanh</p><p className="text-[0.62rem] uppercase tracking-[0.12em] text-[var(--sonic-muted)]">Kho tri thức đã kiểm chứng</p></div></div><div className="flex items-center"><button type="button" onClick={() => void resetConversation()} className="flex h-9 w-9 items-center justify-center text-[var(--sonic-muted)] transition-colors hover:text-[var(--sonic-gold)]" aria-label="Xóa và bắt đầu lại hội thoại" title="Xóa và bắt đầu lại"><RotateCcw size={16} /></button><button type="button" onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center text-[var(--sonic-muted)] transition-colors hover:text-[var(--sonic-text)]" aria-label="Đóng trợ lý"><X size={18} /></button></div></header>
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite">{messages.map((message, index) => <div key={`${message.role}-${index}`} className={message.role === 'user' ? 'ml-10' : 'mr-4'}><div className={message.role === 'user' ? 'bg-[var(--sonic-gold)] px-4 py-3 text-sm leading-6 text-[var(--sonic-button-text)]' : `border px-4 py-3 text-sm leading-6 ${message.failed ? 'border-red-400/30 text-red-400' : 'border-[var(--sonic-line)] text-[var(--sonic-text)]'}`}><p className="whitespace-pre-wrap">{message.content}</p></div>
         {message.recommendations?.length ? <div className="mt-2 grid gap-2">{message.recommendations.map((item) => <Link key={item.productId} href={item.url} className="group border border-[var(--sonic-line)] p-3 transition-colors hover:border-[var(--sonic-gold)]"><div className="flex items-start justify-between gap-3"><p className="text-xs font-bold text-[var(--sonic-text)] group-hover:text-[var(--sonic-gold)]">{item.name}</p><span className="shrink-0 text-xs text-[var(--sonic-gold)]">{item.price ? new Intl.NumberFormat('vi-VN').format(item.price) + ' đ' : 'Liên hệ giá'}</span></div><p className="mt-2 line-clamp-2 text-[0.68rem] leading-5 text-[var(--sonic-muted)]">{item.reasons.join(' · ')}</p></Link>)}</div> : null}
@@ -109,6 +128,6 @@ export default function AssistantWidget({ initialOpen = false }: { initialOpen?:
       </div>)}{loading && <div className="mr-12 flex items-center gap-2 border border-[var(--sonic-line)] px-4 py-3 text-sm text-[var(--sonic-muted)]"><LoaderCircle size={15} className="animate-spin" /> Đang kiểm tra nguồn...</div>}<div ref={endRef} /></div>
       <form onSubmit={submit} className="border-t border-[var(--sonic-line)] p-3"><div className="flex gap-2"><input ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} maxLength={600} disabled={loading} className="sonic-input min-w-0 flex-1" placeholder="Ví dụ: phòng 20m² nên chọn loa gì?" aria-label="Câu hỏi dành cho trợ lý" /><button type="submit" disabled={loading || !input.trim()} className="flex h-12 w-12 shrink-0 items-center justify-center bg-[var(--sonic-gold)] text-[var(--sonic-button-text)] disabled:cursor-not-allowed disabled:opacity-50" aria-label="Gửi câu hỏi"><Send size={17} /></button></div><p className="mt-2 text-[0.62rem] leading-4 text-[var(--sonic-muted)]">Tin nhắn được lưu ẩn danh có thời hạn để giữ ngữ cảnh; email/số điện thoại được che. AI có thể nhầm, hãy xác nhận giá và tồn kho với nhân viên.</p></form>
     </section>}
-    <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? 'Đóng trợ lý tư vấn' : 'Mở trợ lý tư vấn'} className="flex h-12 items-center gap-2 border border-[var(--sonic-gold)] bg-[var(--sonic-surface)] px-4 text-xs font-bold uppercase tracking-[0.1em] text-[var(--sonic-text)] shadow-[0_0_20px_var(--sonic-gold-soft)] transition-transform hover:-translate-y-1"><Bot size={17} className="text-[var(--sonic-gold)]" /> <span className="hidden sm:inline">Hỏi trợ lý</span></button>
+    <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? 'Đóng trợ lý tư vấn' : 'Mở trợ lý tư vấn'} className="hidden md:flex h-12 items-center gap-2 border border-[var(--sonic-gold)] bg-[var(--sonic-surface)] px-4 text-xs font-bold uppercase tracking-[0.1em] text-[var(--sonic-text)] shadow-[0_0_20px_var(--sonic-gold-soft)] transition-transform hover:-translate-y-1"><Bot size={17} className="text-[var(--sonic-gold)]" /> <span className="hidden sm:inline">Hỏi trợ lý</span></button>
   </div>
 }

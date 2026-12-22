@@ -136,7 +136,7 @@ export default async function SocialPostDetailPage({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-28 pb-20 md:pt-36">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-5 pb-20 md:pt-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }} />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -249,6 +249,7 @@ export default async function SocialPostDetailPage({ params }: PageProps) {
                 </a>
                 <Link
                   href={`/contact?post=${encodeURIComponent(post.id)}`}
+                  rel="nofollow"
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
                 >
                   Đặt lịch nghe thử <ArrowRight size={13} />

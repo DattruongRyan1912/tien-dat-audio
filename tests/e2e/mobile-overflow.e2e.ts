@@ -237,12 +237,15 @@ test('Mobile horizontal overflow regression and interactive layout suite', async
 
       await page.evaluate(() => window.scrollTo(0, 0))
 
-      // Blank search guard
+      // Blank search guard (expand collapsible mobile search first)
+      await page.click('button[aria-label="Mở tìm kiếm"]')
       const searchInput = page.locator('input[aria-label="Tìm kiếm sản phẩm trên di động"]')
+      await searchInput.waitFor({ state: 'visible' })
       await searchInput.fill('   ')
       await searchInput.press('Enter')
       await page.waitForTimeout(150)
       assert.equal(new URL(page.url()).pathname, '/')
+      await page.click('button[aria-label="Đóng tìm kiếm"]')
 
       // TC4.1 Mobile menu open/close & no overflow while open
       await page.click('button[aria-label="Mở menu"]')
@@ -264,7 +267,7 @@ test('Mobile horizontal overflow regression and interactive layout suite', async
       await page.waitForTimeout(100)
       const mobileState = await page.evaluate(() => {
         const root = document.documentElement
-        const checks = ['button[aria-label="Mở menu"]', 'header a[aria-label="Gọi tư vấn báo giá 0934 995 657"]'].map(
+        const checks = ['button[aria-label="Mở menu"]', 'button[aria-label="Mở tìm kiếm"]'].map(
           (selector) => {
             const target = document.querySelector(selector)
             if (!target) return { selector, ok: false }
@@ -318,6 +321,8 @@ test('Mobile horizontal overflow regression and interactive layout suite', async
       }
 
       // TC4.3 Mobile search submission
+      await page.click('button[aria-label="Mở tìm kiếm"]')
+      await searchInput.waitFor({ state: 'visible' })
       await searchInput.fill('loa')
       await searchInput.press('Enter')
       await page.waitForURL('**/tim-kiem?q=loa', { timeout: 10000 })

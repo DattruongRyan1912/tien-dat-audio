@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Phone, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import SonicProductCard from '@/components/sonic/SonicProductCard'
 import { getBrands, getCategories, getProducts } from '@/lib/catalog'
+import { shouldNoFollowHref } from '@/lib/seo-crawl'
 import { generateSEOMetadata } from '@/lib/seo'
 
 type ProductsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -150,7 +151,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   }
 
   return (
-    <div className="bg-[#f8fafc] pt-24 md:pt-32">
+    <div className="bg-[#f8fafc]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogStructuredData) }}
@@ -208,10 +209,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             </Link>
             {categories.map((cat) => {
               const isActive = category === cat.id || category === cat.slug
+              const catHref = hrefFor({ category: cat.id, page: 1 })
               return (
                 <Link
                   key={cat.id}
-                  href={hrefFor({ category: cat.id, page: 1 })}
+                  href={catHref}
+                  rel={shouldNoFollowHref(catHref, { allowSingleParams: ['category'] }) ? 'nofollow' : undefined}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     isActive
                       ? 'bg-[#d32f2f] text-white shadow-xs'
@@ -266,10 +269,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 <div className="mt-3 space-y-1">
                   {categories.map((cat) => {
                     const isActive = category === cat.id || category === cat.slug
+                    const catHref = hrefFor({ category: cat.id, page: 1 })
                     return (
                       <Link
                         key={cat.id}
-                        href={hrefFor({ category: cat.id, page: 1 })}
+                        href={catHref}
+                        rel={shouldNoFollowHref(catHref, { allowSingleParams: ['category'] }) ? 'nofollow' : undefined}
                         className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
                           isActive
                             ? 'bg-red-50 text-[#d32f2f]'
@@ -296,6 +301,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                         <Link
                           key={b.id}
                           href={hrefFor({ brand: b.id, page: 1 })}
+                          rel="nofollow"
                           className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${
                             isActive
                               ? 'bg-red-50 text-[#d32f2f]'
@@ -362,19 +368,23 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                   ['price-asc', 'Giá tăng dần'],
                   ['price-desc', 'Giá giảm dần'],
                   ['name', 'Tên A-Z'],
-                ] as const).map(([value, label]) => (
-                  <Link
-                    key={value}
-                    href={hrefFor({ sort: value, page: 1 })}
-                    className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                      sort === value
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {label}
-                  </Link>
-                ))}
+                ] as const).map(([value, label]) => {
+                  const sortHref = hrefFor({ sort: value, page: 1 })
+                  return (
+                    <Link
+                      key={value}
+                      href={sortHref}
+                      rel={shouldNoFollowHref(sortHref, { allowSingleParams: ['category'] }) ? 'nofollow' : undefined}
+                      className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                        sort === value
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {label}
+                    </Link>
+                  )
+                })}
               </div>
             </div>
 
@@ -402,10 +412,14 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             )}
 
             {/* Pagination */}
-            {pageCount > 1 && (
+            {pageCount > 1 && (() => {
+              const prevHref = hrefFor({ page: Math.max(1, currentPage - 1) })
+              const nextHref = hrefFor({ page: Math.min(pageCount, currentPage + 1) })
+              return (
               <nav aria-label="Phân trang sản phẩm" className="mt-10 flex items-center justify-center gap-2">
                 <Link
-                  href={hrefFor({ page: Math.max(1, currentPage - 1) })}
+                  href={prevHref}
+                  rel={shouldNoFollowHref(prevHref, { allowSingleParams: ['page'] }) ? 'nofollow' : undefined}
                   aria-label="Trang trước"
                   aria-disabled={currentPage === 1}
                   className={`flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#d32f2f] hover:text-[#d32f2f] ${
@@ -414,10 +428,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 >
                   <ChevronLeft size={16} />
                 </Link>
-                {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+                {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => {
+                  const pageHref = hrefFor({ page: pageNumber })
+                  return (
                   <Link
                     key={pageNumber}
-                    href={hrefFor({ page: pageNumber })}
+                    href={pageHref}
+                    rel={shouldNoFollowHref(pageHref, { allowSingleParams: ['page'] }) ? 'nofollow' : undefined}
                     aria-current={pageNumber === currentPage ? 'page' : undefined}
                     className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-xs font-bold transition-colors ${
                       pageNumber === currentPage
@@ -427,9 +444,11 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                   >
                     {pageNumber}
                   </Link>
-                ))}
+                  )
+                })}
                 <Link
-                  href={hrefFor({ page: Math.min(pageCount, currentPage + 1) })}
+                  href={nextHref}
+                  rel={shouldNoFollowHref(nextHref, { allowSingleParams: ['page'] }) ? 'nofollow' : undefined}
                   aria-label="Trang sau"
                   aria-disabled={currentPage === pageCount}
                   className={`flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#d32f2f] hover:text-[#d32f2f] ${
@@ -439,7 +458,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                   <ChevronRight size={16} />
                 </Link>
               </nav>
-            )}
+              )
+            })()}
           </div>
         </div>
       </section>

@@ -10,6 +10,7 @@ import {
 import SonicBrandCard from '@/components/sonic/SonicBrandCard'
 import { getBrands, getProducts } from '@/lib/catalog'
 import { getBusinessProfile, formatPhoneHref } from '@/lib/business-profile'
+import { shouldNoFollowHref } from '@/lib/seo-crawl'
 import { generateSEOMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = generateSEOMetadata({
@@ -80,7 +81,7 @@ export default async function BrandsPage({ searchParams }: BrandsPageProps) {
   const sortHref = (value: BrandSort) => (value === 'all' ? '/brands' : `/brands?sort=${value}`)
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-28 pb-20 md:pt-36">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-5 pb-20 md:pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-slate-500">
@@ -145,10 +146,12 @@ export default async function BrandsPage({ searchParams }: BrandsPageProps) {
                 ] as const
               ).map(([value, label]) => {
                 const active = sort === value
+                const href = sortHref(value)
                 return (
                   <Link
                     key={value}
-                    href={sortHref(value)}
+                    href={href}
+                    rel={shouldNoFollowHref(href) ? 'nofollow' : undefined}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                       active
                         ? 'bg-[#d32f2f] text-white shadow-sm'

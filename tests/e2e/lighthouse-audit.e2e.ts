@@ -211,17 +211,16 @@ test('Lighthouse performance & accessibility empirical browser suite', async (t)
     }
   })
 
-  await t.test('TC7: FloatingContact mouse, keyboard, reduced-motion, and mobile 390x844', async () => {
-    for (const viewport of [
-      { width: 1280, height: 800 },
-      { width: 390, height: 844 },
-    ]) {
-      const context = await browser.newContext({ viewport })
+  await t.test('TC7: FloatingContact on desktop and MobileBottomBar on mobile (keyboard, reduced-motion, 320/390/1280)', async () => {
+    // Desktop 1280x800: FloatingContact visible, MobileBottomBar hidden
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
       const page = await context.newPage()
       try {
         await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' })
         await page.waitForTimeout(250)
 
+        assert.equal(await page.locator('[data-testid="mobile-bottom-bar"]').isVisible(), false)
         const openBtn = page.locator('button[aria-label="Mở liên hệ nhanh"]')
         assert.equal(await openBtn.getAttribute('aria-expanded'), 'false')
         assert.equal(await page.locator('#quick-contact-options').count(), 0)
@@ -259,7 +258,29 @@ test('Lighthouse performance & accessibility empirical browser suite', async (t)
           `Expected reduced motion on panel: ${JSON.stringify(panelState)}`,
         )
         assert.equal(panelState.toastPointerEvents, 'none')
-        assert.ok(panelState.scrollW <= panelState.vw, `Overflow at ${viewport.width}: ${panelState.scrollW}`)
+        assert.ok(panelState.scrollW <= panelState.vw, `Overflow at 1280: ${panelState.scrollW}`)
+      } finally {
+        await context.close()
+      }
+    }
+
+    // Mobile 390x844 and 320x568: MobileBottomBar visible, FloatingContact hidden
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      const context = await browser.newContext({ viewport })
+      const page = await context.newPage()
+      try {
+        await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' })
+        await page.waitForTimeout(250)
+        assert.equal(await page.locator('button[aria-label="Mở liên hệ nhanh"]').isVisible(), false)
+        const bar = page.locator('[data-testid="mobile-bottom-bar"]')
+        assert.equal(await bar.isVisible(), true)
+        assert.equal(await bar.locator('a[href^="tel:"]').isVisible(), true)
+        assert.equal(await bar.locator('a[href^="https://zalo.me/"]').isVisible(), true)
+        const scrollW = await page.evaluate(() => document.documentElement.scrollWidth)
+        assert.ok(scrollW <= viewport.width, `Overflow at ${viewport.width}: ${scrollW}`)
       } finally {
         await context.close()
       }

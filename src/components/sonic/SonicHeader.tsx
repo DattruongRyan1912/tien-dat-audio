@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Menu, Phone, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const navItems = [
   { label: '🔥 Dàn Karaoke Bán Chạy', href: '/combos' },
@@ -19,20 +19,36 @@ export default function SonicHeader() {
   const pathname = usePathname()
   const router = useRouter()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (mobileSearchOpen) mobileSearchInputRef.current?.focus()
+    if (!mobileSearchOpen && !mobileMenuOpen) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMobileSearchOpen(false)
+        setMobileMenuOpen(false)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [mobileSearchOpen, mobileMenuOpen])
 
   function handleSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const trimmed = searchQuery.trim()
     if (!trimmed) return
     setMobileMenuOpen(false)
+    setMobileSearchOpen(false)
     router.push(`/tim-kiem?q=${encodeURIComponent(trimmed)}`)
   }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b-2 border-[#d32f2f] bg-white shadow-sm">
       {/* 1. Top Announcement Bar */}
-      <div className="bg-[#0f172a] py-1.5 text-xs text-[#cbd5e1]">
+      <div className="hidden sm:block bg-[#0f172a] py-1.5 text-xs text-[#cbd5e1]">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] sm:text-xs">
             <span className="min-w-0">📍 Showroom: <strong className="text-white">264 Phan Đình Phùng, Phường Cẩm Thành, Quảng Ngãi</strong></span>
@@ -46,7 +62,7 @@ export default function SonicHeader() {
       </div>
 
       {/* 2. Main Header Bar */}
-      <div className="mx-auto max-w-[1240px] px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="mx-auto max-w-[1240px] px-3 py-2 sm:px-4 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo */}
           <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none sm:gap-3" aria-label="Tiến Đạt Audio - Trang chủ">
@@ -91,7 +107,7 @@ export default function SonicHeader() {
               href="tel:0934995657"
               aria-label="Gọi tư vấn báo giá 0934 995 657"
               data-analytics-event="phone_click"
-              className="flex items-center gap-2.5 rounded-full border border-[#ffcdd2] bg-[#ffebee] p-1 transition-transform hover:scale-105 sm:px-3.5 sm:py-1.5"
+              className="hidden sm:flex items-center gap-2.5 rounded-full border border-[#ffcdd2] bg-[#ffebee] p-1 transition-transform hover:scale-105 sm:px-3.5 sm:py-1.5"
             >
               <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#d32f2f] text-white">
                 <span aria-hidden="true" className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#d32f2f] opacity-75"></span>
@@ -103,39 +119,61 @@ export default function SonicHeader() {
               </div>
             </a>
 
+            {/* Mobile Search Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false)
+                setMobileSearchOpen((open) => !open)
+              }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
+              aria-label={mobileSearchOpen ? 'Đóng tìm kiếm' : 'Mở tìm kiếm'}
+              aria-expanded={mobileSearchOpen}
+              aria-controls="mobile-header-search"
+            >
+              {mobileSearchOpen ? <X size={20} /> : <Search size={19} />}
+            </button>
+
             {/* Mobile Menu Button */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => {
+                setMobileSearchOpen(false)
+                setMobileMenuOpen((open) => !open)
+              }}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
               aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Search Input */}
-        <form onSubmit={handleSearch} className="mt-2.5 flex lg:hidden">
-          <div className="flex w-full overflow-hidden rounded-md border-2 border-[#d32f2f] bg-white">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm loa, vang số, dàn karaoke..."
-              aria-label="Tìm kiếm sản phẩm trên di động"
-              className="w-full px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Tìm kiếm"
-              className="flex items-center justify-center bg-[#d32f2f] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#b71c1c]"
-            >
-              <Search size={14} />
-              <span className="sr-only">Tìm kiếm</span>
-            </button>
-          </div>
-        </form>
+        {/* Mobile Search Input (collapsible to save sticky viewport height) */}
+        {mobileSearchOpen && (
+          <form id="mobile-header-search" onSubmit={handleSearch} className="mt-2 flex lg:hidden">
+            <div className="flex w-full overflow-hidden rounded-md border-2 border-[#d32f2f] bg-white">
+              <input
+                ref={mobileSearchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm kiếm loa, vang số, dàn karaoke..."
+                aria-label="Tìm kiếm sản phẩm trên di động"
+                className="w-full px-3 py-2 text-base text-slate-800 placeholder-slate-400 outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Tìm kiếm"
+                className="flex items-center justify-center bg-[#d32f2f] px-4 py-2 text-xs font-bold text-white hover:bg-[#b71c1c]"
+              >
+                <Search size={16} />
+                <span className="sr-only">Tìm kiếm</span>
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* 3. Main Navigation Bar */}
@@ -185,6 +223,10 @@ export default function SonicHeader() {
             >
               Chat Zalo Báo Giá Ngay
             </a>
+            <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
+              <p>📍 <strong className="text-slate-900">264 Phan Đình Phùng, Phường Cẩm Thành, Quảng Ngãi</strong></p>
+              <p>🚚 Miễn phí lắp đặt tận nhà bán kính 30km · Mở cửa 08:00 – 21:00</p>
+            </div>
           </nav>
         </div>
       )}

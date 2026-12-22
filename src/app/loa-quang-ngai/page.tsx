@@ -192,7 +192,7 @@ export default async function LocalQuangNgaiPage() {
   const updatedLabel = Number.isFinite(updatedDate.getTime()) ? updatedDate.toLocaleDateString('vi-VN') : null
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-28 pb-20 md:pt-36">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-5 pb-20 md:pt-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
@@ -288,7 +288,7 @@ export default async function LocalQuangNgaiPage() {
         </div>
 
         {/* 4 Steps Section */}
-        <div className="mb-16 rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm md:p-10">
+        <div className="mb-12 rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:mb-16 md:p-10">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-[#d32f2f]">
               Quy trình chuẩn mực
@@ -355,10 +355,19 @@ export default async function LocalQuangNgaiPage() {
         </section>
 
         {/* Room size guide */}
-        <section className="mb-16 rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm md:p-10">
+        <section className="mb-12 rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:mb-16 md:p-10">
           <span className="text-xs font-bold uppercase tracking-wider text-[#d32f2f]">Tư vấn nhanh</span>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Chọn Loa Karaoke Theo Diện Tích Phòng</h2>
-          <div className="mt-6 overflow-x-auto">
+          <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Chọn Loa Karaoke Theo Diện Tích Phòng</h2>
+          <div data-testid="room-guide-cards" className="mt-5 grid gap-3 md:hidden">
+            {roomGuide.map((row) => (
+              <div key={row.area} className="rounded-2xl border border-slate-200 bg-[#f8fafc] p-4">
+                <p className="text-sm font-extrabold text-[#b71c1c]">{row.area}</p>
+                <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-900">{row.setup}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{row.note}</p>
+              </div>
+            ))}
+          </div>
+          <div data-testid="room-guide-table" className="mt-6 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
@@ -384,7 +393,7 @@ export default async function LocalQuangNgaiPage() {
         </section>
 
         {/* Karaoke system components with in-stock ARF models */}
-        <section className="mb-16 rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm md:p-10">
+        <section className="mb-12 rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:mb-16 md:p-10">
           <span className="text-xs font-bold uppercase tracking-wider text-[#d32f2f]">Hiểu trước khi mua</span>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Dàn Loa Karaoke Gồm Những Gì — Thiết Bị ARF Có Sẵn Tại Quảng Ngãi</h2>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">
@@ -435,8 +444,8 @@ export default async function LocalQuangNgaiPage() {
         </section>
 
         {/* Full vs sub, power matching */}
-        <section className="mb-16 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm">
+        <section className="mb-12 grid gap-6 md:mb-16 lg:grid-cols-2">
+          <div className="rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:p-8">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">Loa Full Hay Cần Thêm Loa Sub?</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
               Một cặp loa full bass 25cm (10 inch) thường đủ cho phòng khách dưới 20m² hát karaoke gia đình. Nên thêm loa sub khi:
@@ -450,7 +459,7 @@ export default async function LocalQuangNgaiPage() {
               Phòng nhỏ, kín, nhiều kính dễ bị ù nếu loa sub quá lớn hoặc đặt sát góc tường; vị trí và mức sub được cân chỉnh khi lắp đặt.
             </p>
           </div>
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm">
+          <div className="rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:p-8">
             <h2 className="text-xl font-bold tracking-tight text-slate-900">Phối Ghép Công Suất Loa Và Main</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
               Công suất mỗi kênh của main, tính ở đúng trở kháng của loa, nên lớn hơn công suất liên tục (AES/RMS) của loa, thường khoảng 1,5 – 2 lần. Main quá yếu phải đẩy hết mức sẽ bị méo tín hiệu (clip), đây là nguyên nhân thường gặp làm cháy loa treble.
@@ -504,7 +513,7 @@ export default async function LocalQuangNgaiPage() {
         </section>
 
         {/* Service areas */}
-        <section className="mb-16 grid gap-8 rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm md:p-10 lg:grid-cols-2">
+        <section className="mb-12 grid gap-8 rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:mb-16 md:p-10 lg:grid-cols-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#d32f2f]">Khu vực phục vụ</span>
             <h2 className="mt-1 text-2xl font-bold text-slate-900">Giao Hàng & Lắp Đặt Loa Tại Quảng Ngãi Và Lân Cận</h2>
@@ -545,7 +554,7 @@ export default async function LocalQuangNgaiPage() {
 
         {/* Local Knowledge Articles */}
         {localArticles.length > 0 && (
-          <section className="mb-16 rounded-3xl border border-slate-200/90 bg-white p-8 shadow-sm md:p-10">
+          <section className="mb-12 rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-sm md:mb-16 md:p-10">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-[#0068ff]">
@@ -628,7 +637,7 @@ export default async function LocalQuangNgaiPage() {
         </section>
 
         {/* Bottom Local CTA Banner */}
-        <div className="rounded-3xl bg-slate-900 p-8 text-white shadow-xl md:p-12">
+        <div className="rounded-3xl bg-slate-900 p-5 sm:p-8 text-white shadow-xl md:p-12">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-8">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-3 py-1 text-xs font-bold uppercase tracking-widest text-red-300">

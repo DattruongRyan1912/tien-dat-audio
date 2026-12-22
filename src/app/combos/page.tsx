@@ -21,7 +21,7 @@ export default async function CombosPage() {
   const combos = await getCombos()
 
   return (
-    <div className="bg-[#f8fafc] pt-24 md:pt-32">
+    <div className="bg-[#f8fafc]">
       {/* 1. Header Banner */}
       <section className="border-b border-slate-200 bg-white py-8 md:py-12">
         <div className="mx-auto max-w-[1240px] px-4">

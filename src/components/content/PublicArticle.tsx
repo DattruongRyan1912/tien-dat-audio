@@ -80,7 +80,7 @@ export default function PublicArticle({
     })
   }
 
-  return <div className="sonic-page article-page pt-28 md:pt-36">
+  return <div className="sonic-page article-page pt-5 md:pt-8">
     {!preview && <ContentViewTracker type="article" id={post.id} />}
     <ArticleHashNavigation />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }) }} />
@@ -124,14 +124,14 @@ export default function PublicArticle({
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2.5">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap">
           <a
             href={zaloHref}
             target="_blank"
             rel="noopener noreferrer"
             data-analytics-event="zalo_click"
             data-post-id={post.id}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0052cc] px-4 py-2.5 text-xs font-bold !text-white transition-colors hover:bg-[#003d99]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#0052cc] px-4 py-2.5 text-xs font-bold !text-white transition-colors hover:bg-[#003d99]"
           >
             <MessageCircle size={14} aria-hidden="true" />
             <span>Chat Zalo tư vấn cấu hình</span>
@@ -140,7 +140,7 @@ export default function PublicArticle({
             href="/products"
             data-analytics-event="article_cta"
             data-post-id={post.id}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-colors hover:border-[#b71c1c] hover:text-[#b71c1c]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-colors hover:border-[#b71c1c] hover:text-[#b71c1c]"
           >
             <span>Xem thiết bị chính hãng</span>
             <ArrowUpRight size={14} aria-hidden="true" />
@@ -149,7 +149,7 @@ export default function PublicArticle({
             href="/combos"
             data-analytics-event="article_cta"
             data-post-id={post.id}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-colors hover:border-[#b71c1c] hover:text-[#b71c1c]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-colors hover:border-[#b71c1c] hover:text-[#b71c1c]"
           >
             <span>Xem dàn karaoke trọn gói</span>
           </Link>
@@ -157,7 +157,7 @@ export default function PublicArticle({
             href={phoneHref}
             data-analytics-event="phone_click"
             data-post-id={post.id}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-colors hover:border-[#b71c1c] hover:text-[#b71c1c]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-colors hover:border-[#b71c1c] hover:text-[#b71c1c]"
           >
             <Phone size={14} aria-hidden="true" />
             <span>Gọi kỹ thuật {phoneDisplay}</span>
@@ -174,12 +174,13 @@ export default function PublicArticle({
             <p className="text-xs font-bold uppercase tracking-wider text-[#b71c1c]">Showroom {profile.name} · Quảng Ngãi</p>
             <h3 className="mt-2 text-lg font-bold text-slate-900 md:text-xl">Cần tư vấn trực tiếp theo không gian của bạn?</h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-700">Đội ngũ kỹ thuật tại {profile.address.formatted} luôn sẵn sàng khảo sát, nghe thử thực tế và cân chỉnh cấu hình chuẩn mực cho phòng của bạn.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
               <Link
                 href={contactHref}
+                rel="nofollow"
                 data-analytics-event="article_cta"
                 data-post-id={post.id}
-                className="inline-flex items-center gap-2 rounded-md bg-[#b71c1c] px-5 py-3 text-xs font-bold !text-white shadow-sm transition hover:bg-[#991b1b]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#b71c1c] px-5 py-3 text-xs font-bold !text-white shadow-sm transition hover:bg-[#991b1b]"
               >
                 <span>Đặt lịch nghe thử showroom</span>
                 <ArrowUpRight size={15} aria-hidden="true" />
@@ -190,7 +191,7 @@ export default function PublicArticle({
                 rel="noopener noreferrer"
                 data-analytics-event="zalo_click"
                 data-post-id={post.id}
-                className="inline-flex items-center gap-2 rounded-md bg-[#0052cc] px-5 py-3 text-xs font-bold !text-white shadow-sm transition hover:bg-[#003d99]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#0052cc] px-5 py-3 text-xs font-bold !text-white shadow-sm transition hover:bg-[#003d99]"
               >
                 <MessageCircle size={15} aria-hidden="true" />
                 <span>Chat Zalo tư vấn cấu hình</span>
@@ -199,7 +200,7 @@ export default function PublicArticle({
                 href="/combos"
                 data-analytics-event="article_cta"
                 data-post-id={post.id}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-xs font-bold text-slate-900 transition hover:border-[#b71c1c] hover:text-[#b71c1c]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-xs font-bold text-slate-900 transition hover:border-[#b71c1c] hover:text-[#b71c1c]"
               >
                 <span>Xem dàn karaoke trọn gói</span>
               </Link>
@@ -207,7 +208,7 @@ export default function PublicArticle({
                 href="/products"
                 data-analytics-event="article_cta"
                 data-post-id={post.id}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-xs font-bold text-slate-900 transition hover:border-[#b71c1c] hover:text-[#b71c1c]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-xs font-bold text-slate-900 transition hover:border-[#b71c1c] hover:text-[#b71c1c]"
               >
                 <span>Xem thiết bị chính hãng</span>
               </Link>

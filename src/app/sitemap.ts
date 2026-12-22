@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { getBusinessProfile } from '@/lib/business-profile'
-import { getBrands, getProducts } from '@/lib/catalog'
+import { getBrands, getCombos, getProducts } from '@/lib/catalog'
 import { getPublicPosts } from '@/lib/content-repository'
+import { buildComboSitemapEntries, safeSitemapDate } from '@/lib/seo-crawl'
 import { getPublishedServiceAreas } from '@/lib/service-areas'
 import { getAllPublicSocialPosts } from '@/modules/social/application/social-post-service'
 import { isSocialHubEnabled } from '@/modules/social/domain/feature-flag'
@@ -14,7 +15,7 @@ function validDate(value: string) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [profile, brands, products, posts, socialPosts] = await Promise.all([getBusinessProfile(), getBrands(), getProducts(), getPublicPosts(500), getAllPublicSocialPosts()])
+  const [profile, brands, products, combos, posts, socialPosts] = await Promise.all([getBusinessProfile(), getBrands(), getProducts(), getCombos(), getPublicPosts(500), getAllPublicSocialPosts()])
   const baseUrl = profile.siteUrl.replace(/\/$/, '')
   const staticPages: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: validDate(profile.updatedAt), changeFrequency: 'weekly', priority: 1 },
@@ -35,9 +36,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: 'monthly',
     priority: 0.8,
   }))
+  const comboPages: MetadataRoute.Sitemap = buildComboSitemapEntries(combos, baseUrl, profile.updatedAt)
   const productPages: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${baseUrl}/san-pham/${product.slug}`,
-    lastModified: validDate(product.updatedAt),
+    lastModified: safeSitemapDate(product.updatedAt, profile.updatedAt),
     changeFrequency: 'weekly',
     priority: 0.8,
     images: product.images.filter(Boolean).map((image) => image.startsWith('http') ? image : `${baseUrl}${image}`),
@@ -63,5 +65,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.75,
     images: [post.seo.ogImage, ...post.media.filter((item) => item.type === 'image').map((item) => item.url)].filter(Boolean),
   }))
-  return [...staticPages, ...serviceAreaPages, ...brandPages, ...productPages, ...articlePages, ...socialPages]
+  return [...staticPages, ...comboPages, ...serviceAreaPages, ...brandPages, ...productPages, ...articlePages, ...socialPages]
 }

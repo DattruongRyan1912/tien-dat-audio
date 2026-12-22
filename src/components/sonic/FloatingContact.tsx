@@ -10,7 +10,7 @@ export default function FloatingContact({ profile }: { profile: BusinessProfile 
   const phone = profile.phone.replace(/\D/g, '')
 
   return (
-    <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2 md:bottom-8 md:right-7" aria-label="Liên hệ nhanh">
+    <div className="hidden md:flex fixed bottom-8 right-7 z-40 flex-col items-end gap-2" aria-label="Liên hệ nhanh">
       {open && (
         <div id="quick-contact-options" className="sonic-quick-contact-panel sonic-panel grid gap-1 p-2" role="group" aria-label="Các kênh liên hệ">
           <a href={`tel:${phone}`} data-analytics-event="phone_click" className="flex min-h-10 items-center gap-3 px-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-800 transition-colors hover:text-[#d32f2f]" aria-label={`Gọi ${profile.name}`}><Phone size={15} aria-hidden="true" /> Gọi điện</a>

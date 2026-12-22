@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   title: 'Tìm kiếm — Tiến Đạt Audio',
   description: 'Tìm kiếm sản phẩm, thiết bị âm thanh, bài viết kiến thức tại Tiến Đạt Audio.',
   alternates: { canonical: '/tim-kiem' },
+  robots: {
+    index: false,
+    follow: true,
+    googleBot: { index: false, follow: true },
+  },
 }
 
 function includesQuery(values: string[], query: string) {
@@ -26,7 +31,7 @@ export default async function SearchPage({
 
   if (!query) {
     return (
-      <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-28 pb-20 md:pt-36">
+      <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-5 pb-20 md:pt-8">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb */}
           <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-slate-500">
@@ -79,6 +84,7 @@ export default async function SearchPage({
                     <Link
                       key={tag}
                       href={`/tim-kiem?q=${encodeURIComponent(tag)}`}
+                      rel="nofollow"
                       className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-xs font-medium text-slate-700 hover:border-[#d32f2f] hover:text-[#d32f2f] transition-colors"
                     >
                       {tag}
@@ -105,7 +111,7 @@ export default async function SearchPage({
   const total = products.length + articles.length + socialResult.items.length
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-28 pb-20 md:pt-36">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 pt-5 pb-20 md:pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-slate-500">
@@ -161,6 +167,7 @@ export default async function SearchPage({
             {products.length > 0 && (
               <Link
                 href={`/products?search=${encodeURIComponent(query)}`}
+                rel="nofollow"
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#d32f2f] hover:underline"
               >
                 Xem trong catalog <ArrowRight size={12} />

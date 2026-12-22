@@ -101,6 +101,7 @@ export interface Combo {
     shares: number;
     comments: number;
     createdAt: string;
+    updatedAt?: string;
     featured: boolean;
     status: 'active' | 'draft' | 'archived';
 }

@@ -29,7 +29,7 @@ export default function SonicFooter({ profile }: { profile: BusinessProfile }) {
       : profile.phone
 
   return (
-    <footer className="border-t border-slate-800 bg-[#0f172a] text-slate-300">
+    <footer className="border-t border-slate-800 bg-[#0f172a] pb-[calc(4.25rem+env(safe-area-inset-bottom))] text-slate-300 md:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-12 lg:grid-cols-12">
           {/* Col 1: Brand & Intro (4 cols) */}

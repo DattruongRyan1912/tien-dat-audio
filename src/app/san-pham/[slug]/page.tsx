@@ -48,7 +48,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   )
 
   return (
-    <div className="bg-[#f8fafc] pt-24 md:pt-32">
+    <div className="bg-[#f8fafc]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <ContentViewTracker type="product" id={product.id} />
 
@@ -152,6 +152,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 <div className="mt-3 text-center">
                   <Link
                     href={`/contact?product=${encodeURIComponent(product.name)}&productId=${encodeURIComponent(product.id)}`}
+                    rel="nofollow"
                     className="text-xs font-bold text-slate-600 hover:text-[#d32f2f] hover:underline"
                   >
                     Hoặc để lại số điện thoại, chúng tôi sẽ gọi lại tư vấn miễn phí &rarr;

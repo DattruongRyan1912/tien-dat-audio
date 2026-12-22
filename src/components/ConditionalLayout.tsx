@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import SonicHeader from '@/components/sonic/SonicHeader'
 import SonicFooter from '@/components/sonic/SonicFooter'
-import FloatingContact from '@/components/sonic/FloatingContact'
+import PublicQuickActions from '@/components/sonic/PublicQuickActions'
 import type { BusinessProfile } from '@/lib/business-profile'
 import AssistantWidgetGate from '@/modules/assistant/presentation/AssistantWidgetGate'
 
@@ -30,8 +30,9 @@ export default function ConditionalLayout({ children, profile }: ConditionalLayo
       <main>
         {children}
       </main>
-      <AssistantWidgetGate />
-      <FloatingContact profile={profile} />
+      <PublicQuickActions profile={profile}>
+        <AssistantWidgetGate />
+      </PublicQuickActions>
       <SonicFooter profile={profile} />
     </>
   )

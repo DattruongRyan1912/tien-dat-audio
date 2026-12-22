@@ -43,7 +43,7 @@ export default async function ComboDetailPage({ params }: { params: Promise<{ sl
   )
 
   return (
-    <div className="bg-[#f8fafc] pt-24 md:pt-32">
+    <div className="bg-[#f8fafc]">
       {/* 1. Breadcrumb */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-[1240px] px-4 py-3.5">
