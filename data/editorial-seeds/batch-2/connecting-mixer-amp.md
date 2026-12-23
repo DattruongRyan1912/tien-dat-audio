@@ -1,4 +1,4 @@
-Trong bất kỳ cấu hình âm thanh karaoke bán chuyên hay chuyên nghiệp nào, việc kết nối chính xác giữa [vang số chống hú](/products?category=vang-so) và [cục đẩy công suất](/products?category=cuc-day) là mắt xích quan trọng nhất quyết định tới 80% độ sạch của tín hiệu âm thanh và tuổi thọ của hệ thống loa. Đấu nối sai chuẩn dây, cắm nhầm cổng tín hiệu hoặc không tuân thủ thứ tự bật tắt thiết bị có thể dẫn đến hiện tượng loa bị ù xì nền, méo tiếng, thậm chí tạo ra xung điện đánh thủng cuộn coil loa treble.
+Trong bất kỳ cấu hình âm thanh karaoke bán chuyên hay chuyên nghiệp nào, việc kết nối chính xác giữa [vang số chống hú](/products?category=vang-so) và [cục đẩy công suất](/products?category=main-cong-suat) là mắt xích quan trọng nhất quyết định tới 80% độ sạch của tín hiệu âm thanh và tuổi thọ của hệ thống loa. Đấu nối sai chuẩn dây, cắm nhầm cổng tín hiệu hoặc không tuân thủ thứ tự bật tắt thiết bị có thể dẫn đến hiện tượng loa bị ù xì nền, méo tiếng, thậm chí tạo ra xung điện đánh thủng cuộn coil loa treble.
 
 Dưới đây là cẩm nang hướng dẫn kỹ thuật chi tiết từ đội ngũ kỹ sư âm thanh [Tiến Đạt Audio](/contact), giúp bạn tự tay đấu nối hoàn thiện bộ dàn tại nhà an toàn và đạt chất lượng âm học tốt nhất.
 
@@ -36,7 +36,7 @@ $$\text{Nguồn phát (Smart TV, Đầu phát)} \longrightarrow \text{Vang số 
 2. **Bước 2 — Nối Vang số sang Cục đẩy công suất:**
    - Cắm đầu Canon Cái vào cổng **MAIN L** trên vang số, đầu Canon Đực còn lại cắm vào cổng **INPUT CH1** của cục đẩy.
    - Cắm đầu Canon Cái vào cổng **MAIN R** trên vang số, đầu Canon Đực cắm vào cổng **INPUT CH2** của cục đẩy.
-   - Nếu có [loa sub siêu trầm](/products?category=loa-sub), cắm từ cổng **SUB** của vang số sang kênh tương ứng hoặc cắm trực tiếp vào đường Line In của Sub điện.
+   - Nếu có [loa sub siêu trầm](/products?category=loa-tram), cắm từ cổng **SUB** của vang số sang kênh tương ứng hoặc cắm trực tiếp vào đường Line In của Sub điện.
 3. **Bước 3 — Nối Cục đẩy ra Loa thùng:**
    - Cắm giắc Speakon vào cổng Output CH1 trên cục đẩy, xoay nhẹ theo chiều kim đồng hồ nghe tiếng "tách" để khóa chốt. Đầu dây kia cắm vào loa bên trái.
    - Làm tương tự với Output CH2 cho loa bên phải.

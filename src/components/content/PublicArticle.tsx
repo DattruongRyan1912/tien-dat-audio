@@ -39,7 +39,7 @@ export default function PublicArticle({
   const phoneHref = formatPhoneHref(profile.phone)
   const phoneDisplay = formatPhoneDisplay(profile.phone)
   const zaloHref = `https://zalo.me/${phoneDigits}?text=${encodeURIComponent(
-    `Xin chào ${profile.name}! Tôi đang đọc bài "${post.title}" và cần tư vấn cấu hình phù hợp.`,
+    `Xin chào ${profile.name}! Tôi đang đọc bài "${post.title}". Nhờ tư vấn cấu hình ARF phù hợp theo diện tích phòng (m²) và báo giá lắp đặt tận nơi giúp tôi.`,
   )}`
   const contactHref = `/contact?article=${encodeURIComponent(post.id)}`
 
@@ -173,7 +173,7 @@ export default function PublicArticle({
           <div data-testid="article-bottom-cta" className="mt-14 rounded-md border border-red-200 bg-red-50/70 p-6 md:p-8">
             <p className="text-xs font-bold uppercase tracking-wider text-[#b71c1c]">Showroom {profile.name} · Quảng Ngãi</p>
             <h3 className="mt-2 text-lg font-bold text-slate-900 md:text-xl">Cần tư vấn trực tiếp theo không gian của bạn?</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-700">Đội ngũ kỹ thuật tại {profile.address.formatted} luôn sẵn sàng khảo sát, nghe thử thực tế và cân chỉnh cấu hình chuẩn mực cho phòng của bạn.</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700">Gửi diện tích phòng (m²) và nhu cầu hát/nghe qua Zalo để kỹ thuật tại {profile.address.formatted} gợi ý cấu hình ARF phù hợp và báo giá lắp đặt tận nơi.</p>
             <div className="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
               <Link
                 href={contactHref}

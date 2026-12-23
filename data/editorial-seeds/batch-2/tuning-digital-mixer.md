@@ -8,7 +8,7 @@ Trước khi tiến hành căn chỉnh phần mềm, bạn cần thiết lập k
 
 - **Dây cáp kết nối:** Sử dụng dây cáp USB chuẩn Type-A sang Type-B (loại cổng vuông thường dùng cho máy in) hoặc cáp RS-232 chuyên dụng đi kèm với vang số.
 - **Cài đặt Driver và Phần mềm:** Tải đúng phiên bản phần mềm điều khiển tương ứng với model vang số bạn đang sử dụng (ví dụ: ARF VX-330Pro, X5, X6, BKSound, JBL KX180...). Cài đặt driver cổng COM (thường là driver CH340 hoặc FTDI).
-- **Quy tắc an toàn bật thiết bị:** Tắt hoàn toàn [cục đẩy công suất](/products?category=cuc-day) trước khi cắm cáp kết nối. Sau khi máy tính nhận cổng COM và phần mềm báo trạng thái **"Connected"** hoặc **"Link Success"**, bạn mới bật cục đẩy ở mức âm lượng nhỏ nhất để test tiếng.
+- **Quy tắc an toàn bật thiết bị:** Tắt hoàn toàn [cục đẩy công suất](/products?category=main-cong-suat) trước khi cắm cáp kết nối. Sau khi máy tính nhận cổng COM và phần mềm báo trạng thái **"Connected"** hoặc **"Link Success"**, bạn mới bật cục đẩy ở mức âm lượng nhỏ nhất để test tiếng.
 
 ## 2. Bảng phân vùng dải tần số trên Micro và kỹ thuật cắt hú PEQ
 

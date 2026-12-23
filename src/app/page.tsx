@@ -61,16 +61,18 @@ export default async function HomePage() {
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
                   href="tel:0934995657"
-                  className="inline-flex items-center gap-2 rounded-md bg-gradient-to-r from-[#d32f2f] to-[#b71c1c] px-6 py-3 text-sm font-black text-white shadow-md shadow-[#d32f2f]/30 transition-transform hover:-translate-y-0.5"
+                  data-analytics-event="phone_click"
+                  className="inline-flex items-center gap-2 rounded-md bg-gradient-to-r from-[#b71c1c] to-[#991b1b] px-6 py-3 text-sm font-black !text-white shadow-md shadow-[#b71c1c]/30 transition-transform hover:-translate-y-0.5"
                 >
                   <Phone size={17} /> GỌI TƯ VẤN: 0934 995 657
                 </a>
                 
                 <a
                   href="https://zalo.me/0934995657"
+                  data-analytics-event="zalo_click"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-md bg-[#0068ff] px-5 py-3 text-sm font-bold text-white shadow-md shadow-[#0068ff]/30 transition-transform hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#0052cc] px-5 py-3 text-sm font-bold !text-white shadow-md shadow-[#0052cc]/30 transition-transform hover:-translate-y-0.5"
                 >
                   <MessageCircle size={17} /> CHAT ZALO BÁO GIÁ NHANH
                 </a>
@@ -132,31 +134,32 @@ export default async function HomePage() {
 
                 <div className="mt-4">
                   <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
-                    Dàn Karaoke Gia Đình Tiêu Chuẩn TĐ-01 (Phòng 20 - 35m²)
+                    Cấu Hình Dàn Karaoke ARF Chính Hãng (Phòng 20 - 35m²)
                   </h2>
                   
-                  <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="text-2xl font-black text-[#d32f2f]">28.900.000đ</span>
-                    <span className="text-sm text-slate-500 line-through">34.500.000đ</span>
-                    <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">Tiết kiệm 5.6tr</span>
+                  <div data-testid="hero-quote-row" className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-xl font-black text-[#b71c1c] sm:text-2xl">Báo giá trọn gói qua Zalo</span>
+                    <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">Lắp đặt tận nơi</span>
                   </div>
 
-                  <div className="mt-3 rounded-md border border-dashed border-amber-400 bg-amber-50 p-2.5 text-xs text-amber-800">
-                    🎁 <strong>Khuyến mãi hôm nay:</strong> Tặng bộ dây loa đồng OFC 20m + 2 chống lăn micro + Miễn phí vận chuyển & cân chỉnh tại nhà.
+                  <div className="mt-3 rounded-md border border-dashed border-amber-400 bg-amber-50 p-2.5 text-xs text-amber-900">
+                    🎁 <strong>Tư vấn theo phòng:</strong> Gửi diện tích m² qua Zalo để showroom phối ghép chuẩn công suất ARF, nghe thử trực tiếp và cân chỉnh chống hú tại nhà.
                   </div>
 
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <a
                       href="tel:0934995657"
-                      className="flex min-w-0 items-center justify-center rounded-md border border-red-200 bg-red-50 px-2 py-2.5 text-center text-xs font-bold text-[#b91c1c] transition-colors hover:bg-red-100"
+                      data-analytics-event="phone_click"
+                      className="flex min-w-0 items-center justify-center rounded-md border border-red-200 bg-red-50 px-2 py-2.5 text-center text-xs font-bold text-[#b71c1c] transition-colors hover:bg-red-100"
                     >
                       📞 Đặt Lịch Nghe Thử
                     </a>
                     <a
                       href="https://zalo.me/0934995657"
+                      data-analytics-event="zalo_click"
                       target="_blank"
                       rel="noreferrer"
-                      className="flex min-w-0 items-center justify-center rounded-md bg-[#0068ff] px-2 py-2.5 text-center text-xs font-bold text-white transition-colors hover:bg-[#0052cc]"
+                      className="flex min-w-0 items-center justify-center rounded-md bg-[#0052cc] px-2 py-2.5 text-center text-xs font-bold !text-white transition-colors hover:bg-[#003d99]"
                     >
                       💬 Báo Giá Trọn Gói
                     </a>
@@ -454,20 +457,22 @@ export default async function HomePage() {
             Trải Nghiệm Trực Tiếp Tại Showroom Tiến Đạt Audio Quảng Ngãi
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-            📍 <strong>264 Phan Đình Phùng, Phường Cẩm Thành, Quảng Ngãi</strong> — Phòng thử âm học tiêu chuẩn, sẵn sàng các dòng loa ARF, Crown, DBX để quý khách test chất âm trước khi mua.
+            📍 <strong>264 Phan Đình Phùng, Phường Cẩm Thành, Quảng Ngãi</strong> — Phòng thử âm học tiêu chuẩn, sẵn sàng các dòng loa, vang số và main công suất ARF chính hãng để quý khách test chất âm trước khi mua.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <a
               href="tel:0934995657"
-              className="inline-flex items-center gap-2 rounded-md bg-[#d32f2f] px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-[#d32f2f]/30 transition-transform hover:-translate-y-0.5"
+              data-analytics-event="phone_click"
+              className="inline-flex items-center gap-2 rounded-md bg-[#b71c1c] px-6 py-3 text-sm font-extrabold !text-white shadow-md shadow-[#b71c1c]/30 transition-transform hover:-translate-y-0.5"
             >
               <Phone size={16} /> GỌI NGAY: 0934 995 657
             </a>
             <a
               href="https://zalo.me/0934995657"
+              data-analytics-event="zalo_click"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-md bg-[#0068ff] px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#0068ff]/30 transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-md bg-[#0052cc] px-6 py-3 text-sm font-bold !text-white shadow-md shadow-[#0052cc]/30 transition-transform hover:-translate-y-0.5"
             >
               <MessageCircle size={16} /> NHẮN ZALO TƯ VẤN
             </a>

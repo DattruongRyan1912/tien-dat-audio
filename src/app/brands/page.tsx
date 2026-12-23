@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import SonicBrandCard from '@/components/sonic/SonicBrandCard'
 import { getBrands, getProducts } from '@/lib/catalog'
+import { partitionStockedBrands, type BrandSort } from '@/lib/brand-catalog'
 import { getBusinessProfile, formatPhoneHref } from '@/lib/business-profile'
 import { shouldNoFollowHref } from '@/lib/seo-crawl'
 import { generateSEOMetadata } from '@/lib/seo'
@@ -30,22 +31,12 @@ type BrandsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-type BrandSort = 'all' | 'az' | 'country'
-
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
 }
 
 function normalizeSort(value: string | undefined): BrandSort {
   return value === 'az' || value === 'country' ? value : 'all'
-}
-
-function getProductCount(
-  brand: { id: string; name: string; productCount?: number },
-  products: Awaited<ReturnType<typeof getProducts>>
-) {
-  if (typeof brand.productCount === 'number') return brand.productCount
-  return products.filter((product) => product.brand_id === brand.id || product.brand === brand.name).length
 }
 
 export default async function BrandsPage({ searchParams }: BrandsPageProps) {
@@ -59,24 +50,9 @@ export default async function BrandsPage({ searchParams }: BrandsPageProps) {
   const sort = normalizeSort(first(params.sort))
   const phoneHref = formatPhoneHref(profile.phone)
 
-  const productCounts = new Map(brands.map((brand) => [brand.id, getProductCount(brand, products)]))
-  const curatedProductCount = Array.from(productCounts.values()).reduce((total, count) => total + count, 0)
-  const originCount = new Set(brands.map((brand) => brand.country).filter(Boolean)).size
-  const featuredBrandId = brands.find((brand) => brand.featured)?.id || brands[0]?.id
-
-  const sortedBrands = [...brands].sort((a, b) => {
-    if (sort === 'az') return a.name.localeCompare(b.name)
-    if (sort === 'country')
-      return (
-        (a.country || 'International').localeCompare(b.country || 'International') ||
-        a.name.localeCompare(b.name)
-      )
-    return (
-      Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
-      (a.sortOrder || 0) - (b.sortOrder || 0) ||
-      a.name.localeCompare(b.name)
-    )
-  })
+  const { stockedBrands, orderOnRequestBrands, totalStockedProducts } = partitionStockedBrands(brands, products, sort)
+  const originCount = new Set(stockedBrands.map((brand) => brand.country).filter(Boolean)).size
+  const featuredBrandId = stockedBrands.find((brand) => brand.featured)?.id || stockedBrands[0]?.id
 
   const sortHref = (value: BrandSort) => (value === 'all' ? '/brands' : `/brands?sort=${value}`)
 
@@ -109,24 +85,24 @@ export default async function BrandsPage({ searchParams }: BrandsPageProps) {
           {/* Quick Metrics */}
           <div className="flex gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:gap-6">
             <div className="text-center px-2">
-              <span className="block text-2xl font-extrabold text-[#d32f2f] sm:text-3xl">
-                {brands.length}
+              <span className="block text-2xl font-extrabold text-[#b71c1c] sm:text-3xl">
+                {stockedBrands.length}
               </span>
-              <span className="text-[11px] font-bold uppercase text-slate-500">Thương hiệu</span>
+              <span className="text-[11px] font-bold uppercase text-slate-600">Hãng sẵn hàng</span>
             </div>
             <div className="h-10 w-px bg-slate-200 my-auto" />
             <div className="text-center px-2">
               <span className="block text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                {curatedProductCount}+
+                {totalStockedProducts}
               </span>
-              <span className="text-[11px] font-bold uppercase text-slate-500">Thiết bị</span>
+              <span className="text-[11px] font-bold uppercase text-slate-600">Thiết bị ARF</span>
             </div>
             <div className="h-10 w-px bg-slate-200 my-auto" />
             <div className="text-center px-2">
-              <span className="block text-2xl font-extrabold text-[#0068ff] sm:text-3xl">
+              <span className="block text-2xl font-extrabold text-[#0052cc] sm:text-3xl">
                 {originCount}
               </span>
-              <span className="text-[11px] font-bold uppercase text-slate-500">Quốc gia</span>
+              <span className="text-[11px] font-bold uppercase text-slate-600">Xuất xứ</span>
             </div>
           </div>
         </div>
@@ -165,23 +141,61 @@ export default async function BrandsPage({ searchParams }: BrandsPageProps) {
             </div>
           </div>
 
-          <p className="text-xs text-slate-500">
-            Hiển thị <strong>{sortedBrands.length}</strong> thương hiệu đang có sản phẩm tại Showroom
+          <p className="text-xs text-slate-600">
+            Hiển thị <strong>{stockedBrands.length}</strong> thương hiệu đang có sẵn sản phẩm tại Showroom
           </p>
         </div>
 
-        {/* Brands Grid */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedBrands.map((brand, index) => (
+        {/* Brands Grid (Stocked brands only — keeps ARF focused and avoids links to empty noindex pages) */}
+        <div data-testid="stocked-brands-grid" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {stockedBrands.map((brand, index) => (
             <SonicBrandCard
               key={brand.id}
               brand={brand}
               index={index}
-              productCount={productCounts.get(brand.id) || 0}
+              productCount={brand.productCount}
               featured={index === 0 && sort === 'all' && brand.id === featuredBrandId}
             />
           ))}
         </div>
+
+        {orderOnRequestBrands.length > 0 && (
+          <section
+            data-testid="non-stocked-brands-note"
+            className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+          >
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+              <div>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+                  Thương hiệu khác (tư vấn đặt hàng qua Zalo)
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Showroom hiện tập trung sẵn hàng và phòng nghe thử cho dòng ARF chính hãng. Nếu cần phối ghép hoặc đặt hàng thêm các hãng khác, vui lòng nhắn Zalo để kiểm tra tình trạng kho.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {orderOnRequestBrands.map((brand) => (
+                    <span
+                      key={brand.id}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"
+                    >
+                      {brand.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <a
+                href={`https://zalo.me/0934995657?text=${encodeURIComponent('Xin chào Tiến Đạt Audio! Tôi muốn hỏi tình trạng đặt hàng thiết bị ngoài dòng ARF có sẵn tại showroom.')}`}
+                data-analytics-event="zalo_click"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0052cc] px-5 py-2.5 text-xs font-bold !text-white transition hover:bg-[#003d99]"
+              >
+                <MessageCircle size={15} />
+                Hỏi đặt hàng qua Zalo
+              </a>
+            </div>
+          </section>
+        )}
 
         {/* Bottom Consultation Banner */}
         <div className="mt-16 rounded-3xl bg-slate-900 p-8 text-white shadow-xl md:p-12">
@@ -191,26 +205,28 @@ export default async function BrandsPage({ searchParams }: BrandsPageProps) {
                 <Sparkles size={14} /> Tư vấn chuyên gia
               </span>
               <h2 className="mt-3 text-2xl font-bold tracking-tight text-white md:text-3xl">
-                Bạn chưa biết thương hiệu nào phù hợp với diện tích phòng và ngân sách?
+                Bạn chưa biết cấu hình ARF nào phù hợp diện tích phòng?
               </h2>
               <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-                Đừng ngần ngại! Hãy liên hệ ngay với kỹ thuật viên của Tiến Đạt Audio để được nghe thử và so sánh trực tiếp các mẫu ARF đang có tại showroom trước khi quyết định mua.
+                Liên hệ ngay với kỹ thuật viên của Tiến Đạt Audio để được nghe thử, so sánh trực tiếp các mẫu ARF đang có tại showroom và nhận báo giá trọn gói qua Zalo.
               </p>
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col">
               <a
                 href={phoneHref}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d32f2f] px-6 py-3.5 text-center text-sm font-bold text-white shadow-md transition hover:bg-[#b71c1c]"
+                data-analytics-event="phone_click"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#b71c1c] px-6 py-3.5 text-center text-sm font-bold !text-white shadow-md transition hover:bg-[#991b1b]"
               >
                 <Phone size={16} />
                 Hotline: {profile.phone}
               </a>
               <a
                 href="https://zalo.me/0934995657"
+                data-analytics-event="zalo_click"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0068ff] px-6 py-3.5 text-center text-sm font-bold text-white shadow-md transition hover:bg-[#0052cc]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0052cc] px-6 py-3.5 text-center text-sm font-bold !text-white shadow-md transition hover:bg-[#003d99]"
               >
                 <MessageCircle size={16} />
                 Chat Zalo Báo Giá

@@ -6,7 +6,6 @@ import { notFound } from 'next/navigation'
 import SonicProductGallery from '@/components/sonic/SonicProductGallery'
 import SonicProductCard from '@/components/sonic/SonicProductCard'
 import { getProductBySlug, getProducts, getRelatedProducts } from '@/lib/catalog'
-import { formatPrice } from '@/lib/utils'
 import { getBusinessProfile } from '@/lib/business-profile'
 import ContentViewTracker from '@/components/analytics/ContentViewTracker'
 import { defaultOpenGraphImage, generateProductStructuredData, generateSEOMetadata, getProductCanonicalPath } from '@/lib/seo'
@@ -114,16 +113,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
                 {/* Price Box */}
                 <div className="mt-6 rounded-xl border border-red-100 bg-gradient-to-br from-red-50/70 to-orange-50/40 p-5">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-xs font-bold uppercase text-slate-500">Giá bán:</span>
-                    <span className="text-2xl font-black text-[#d32f2f] sm:text-3xl">
-                      {product.price ? formatPrice(product.salePrice || product.price) : 'Báo giá tốt qua Zalo'}
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-xs font-bold uppercase text-slate-600">Giá bán:</span>
+                    <span className="text-2xl font-black text-[#b71c1c] sm:text-3xl">
+                      Báo giá tốt qua Zalo
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-600">
-                    {product.price
-                      ? 'Giá đã bao gồm dịch vụ vận chuyển và kỹ thuật viên cân chỉnh âm học tận nhà.'
-                      : 'Liên hệ để nhận chiết khấu tốt nhất kèm gói lắp đặt trọn gói tại Quảng Ngãi.'}
+                  <p className="mt-1.5 text-xs text-slate-700">
+                    Đại lý ARF chính hãng tại Quảng Ngãi — gửi diện tích phòng qua Zalo để nhận báo giá trọn gói và lịch lắp đặt, cân chỉnh tận nhà.
                   </p>
                 </div>
 
@@ -131,9 +128,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
                   <a
                     href={`https://zalo.me/0934995657?text=${zaloMessage}`}
+                    data-analytics-event="zalo_click"
+                    data-product-id={product.id}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#0068ff] py-3.5 px-4 text-xs font-black text-white shadow-md shadow-[#0068ff]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#0052cc]"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#0052cc] py-3.5 px-4 text-xs font-black !text-white shadow-md shadow-[#0052cc]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#003d99]"
                   >
                     <MessageCircle size={17} />
                     <span>Chat Zalo Báo Giá Ngay</span>
@@ -141,7 +140,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
                   <a
                     href={`tel:${profile.phone.replace(/\D/g, '')}`}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#d32f2f] py-3.5 px-4 text-xs font-black text-white shadow-md shadow-[#d32f2f]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#b71c1c]"
+                    data-analytics-event="phone_click"
+                    data-product-id={product.id}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#b71c1c] py-3.5 px-4 text-xs font-black !text-white shadow-md shadow-[#b71c1c]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#991b1b]"
                   >
                     <Phone size={17} />
                     <span>Gọi {profile.phone}</span>

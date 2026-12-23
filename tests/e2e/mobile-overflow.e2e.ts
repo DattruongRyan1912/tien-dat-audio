@@ -130,10 +130,7 @@ test('Mobile horizontal overflow regression and interactive layout suite', async
           const r = el.getBoundingClientRect()
           return { left: r.left, right: r.right, scrollW: el.scrollWidth, clientW: el.clientWidth }
         })
-        const price = Array.from(document.querySelectorAll('div.lg\\:col-span-5 span')).find((s) =>
-          s.textContent?.includes('28.900.000'),
-        )
-        const priceRow = price?.parentElement?.getBoundingClientRect()
+        const priceRow = document.querySelector('[data-testid="hero-quote-row"]')?.getBoundingClientRect()
         const card = document.querySelector('div.lg\\:col-span-5 > div')?.getBoundingClientRect()
         const toast = document.querySelector('[data-testid="toast-container"]')
         const toastRect = toast?.getBoundingClientRect()

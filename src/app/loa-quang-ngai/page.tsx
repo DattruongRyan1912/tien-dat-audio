@@ -387,6 +387,24 @@ export default async function LocalQuangNgaiPage() {
               </tbody>
             </table>
           </div>
+          <div
+            data-testid="room-guide-zalo-cta"
+            className="mt-5 flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="text-xs leading-relaxed text-slate-800 sm:text-sm">
+              <strong>Chưa rõ phòng mình cần loa nào?</strong> Gửi diện tích m² qua Zalo để showroom gợi ý cấu hình ARF phù hợp và báo giá lắp đặt tận nơi.
+            </p>
+            <a
+              href={`https://zalo.me/0934995657?text=${encodeURIComponent('Xin chào Tiến Đạt Audio! Nhờ tư vấn chọn cấu hình ARF theo diện tích phòng (m²) và báo giá lắp đặt tận nơi tại Quảng Ngãi.')}`}
+              data-analytics-event="zalo_click"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0052cc] px-4 py-2.5 text-xs font-bold !text-white transition hover:bg-[#003d99]"
+            >
+              <MessageCircle size={15} aria-hidden="true" />
+              Gửi diện tích phòng qua Zalo
+            </a>
+          </div>
           <p className="mt-4 text-xs leading-relaxed text-slate-500">
             Đây là gợi ý chung. Mang kích thước phòng đến showroom hoặc gửi qua Zalo để kỹ thuật viên đề xuất cấu hình và nghe thử dàn tương đương trước khi mua.
           </p>

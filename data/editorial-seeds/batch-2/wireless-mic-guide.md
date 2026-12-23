@@ -1,4 +1,4 @@
-Trong một dàn âm thanh karaoke, [micro không dây](/products?category=micro) là thiết bị tiếp xúc trực tiếp với người hát và đóng vai trò chuyển hóa rung động cơ học của dây thanh quản thành tín hiệu điện tử. Một bộ micro chất lượng kém không chỉ khiến người hát cảm thấy hụt hơi, bí tiếng mà còn liên tục gây ra tình trạng chập chờn mất sóng, méo tiếng hoặc rú rít nhức tai mỗi khi đứng lệch hướng loa.
+Trong một dàn âm thanh karaoke, [micro không dây](/products) là thiết bị tiếp xúc trực tiếp với người hát và đóng vai trò chuyển hóa rung động cơ học của dây thanh quản thành tín hiệu điện tử. Một bộ micro chất lượng kém không chỉ khiến người hát cảm thấy hụt hơi, bí tiếng mà còn liên tục gây ra tình trạng chập chờn mất sóng, méo tiếng hoặc rú rít nhức tai mỗi khi đứng lệch hướng loa.
 
 Rất nhiều khách hàng khi tìm mua micro thường chỉ quan tâm đến mẫu mã bề ngoài mà bỏ qua các thông số kỹ thuật cốt lõi như băng tần sóng truyền dẫn, độ nhạy củ mic và mạch cảm biến bảo vệ. Bài viết này tổng hợp kinh nghiệm thực chiến từ đội ngũ kỹ thuật viên [Tiến Đạt Audio](/contact), giúp bạn nắm rõ các tiêu chí chọn mua micro không dây sóng UHF chuẩn xác nhất.
 

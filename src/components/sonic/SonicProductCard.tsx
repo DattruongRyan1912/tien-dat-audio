@@ -1,7 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { Product } from '@/lib/data'
-import { formatPrice } from '@/lib/utils'
 
 type SonicProductCardProps = {
   product: Product
@@ -12,7 +11,6 @@ type SonicProductCardProps = {
 
 export default function SonicProductCard({ product, featured = false }: SonicProductCardProps) {
   const image = product.images[0] || '/uploads/1757873177981_wez3lmbcclj.jpg'
-  const isSale = Boolean(product.salePrice && product.salePrice < product.price)
   const productLabel = product.name.trim() || product.slug
 
   // Extract up to 3 bullet specs from features or specifications
@@ -80,28 +78,13 @@ export default function SonicProductCard({ product, featured = false }: SonicPro
 
         {/* 3. Pricing & Actions */}
         <div className="mt-4 border-t border-slate-100 pt-3">
-          <div className="mb-3 flex items-baseline gap-2">
-            {product.price > 0 ? (
-              <>
-                <span className="text-base font-black text-[#d32f2f] sm:text-lg">
-                  {formatPrice(product.salePrice || product.price)}
-                </span>
-                {isSale && (
-                  <span className="text-xs text-slate-500 line-through">
-                    {formatPrice(product.price)}
-                  </span>
-                )}
-              </>
-            ) : (
-              <div>
-                <span className="text-sm font-bold text-[#d32f2f]">
-                  Báo giá tốt qua Zalo
-                </span>
-                <span className="block text-[10px] text-slate-500">
-                  Hotline: 0934 995 657
-                </span>
-              </div>
-            )}
+          <div className="mb-3">
+            <span className="text-sm font-bold text-[#b71c1c]">
+              Báo giá tốt qua Zalo
+            </span>
+            <span className="block text-[11px] text-slate-600">
+              Hotline: 0934 995 657
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -119,7 +102,7 @@ export default function SonicProductCard({ product, featured = false }: SonicPro
               data-product-id={product.id}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-center rounded-md bg-[#0068ff] px-2 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#0052cc]"
+              className="flex items-center justify-center rounded-md bg-[#0052cc] px-2 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#003d99]"
             >
               Nhận báo giá
             </a>

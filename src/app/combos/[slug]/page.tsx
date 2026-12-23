@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { ArrowLeft, Check, MessageCircle, Phone, RotateCcw, ShieldCheck, Sparkles, Truck, Wrench } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { getCombos } from '@/lib/catalog'
-import { formatPrice } from '@/lib/utils'
 import { generateSEOMetadata } from '@/lib/seo'
 
 export async function generateStaticParams() {
@@ -34,9 +33,7 @@ export default async function ComboDetailPage({ params }: { params: Promise<{ sl
     ? combo.thumbnail
     : '/uploads/1757873177981_wez3lmbcclj.jpg'
 
-  const priceDisplay = combo.comboPrice && combo.comboPrice > 0
-    ? formatPrice(combo.comboPrice)
-    : 'Báo giá trọn gói qua Zalo'
+  const priceDisplay = 'Báo giá trọn gói qua Zalo'
 
   const zaloMessage = encodeURIComponent(
     `Xin chào Tiến Đạt Audio! Tôi quan tâm đến cấu hình: "${combo.title}". Vui lòng tư vấn phương án lắp đặt và chiết khấu trọn gói giúp tôi.`
@@ -109,7 +106,7 @@ export default async function ComboDetailPage({ params }: { params: Promise<{ sl
                 <div className="mt-6 rounded-xl border border-red-100 bg-gradient-to-br from-red-50/70 to-orange-50/40 p-5">
                   <div className="flex items-baseline gap-3">
                     <span className="text-xs font-bold uppercase text-slate-500">Giá trọn bộ:</span>
-                    <span className="text-2xl font-black text-[#d32f2f] sm:text-3xl">
+                    <span className="text-2xl font-black text-[#b71c1c] sm:text-3xl">
                       {priceDisplay}
                     </span>
                   </div>
@@ -122,9 +119,10 @@ export default async function ComboDetailPage({ params }: { params: Promise<{ sl
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
                   <a
                     href={`https://zalo.me/0934995657?text=${zaloMessage}`}
+                    data-analytics-event="zalo_click"
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#0068ff] py-3.5 px-4 text-xs font-black text-white shadow-md shadow-[#0068ff]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#0052cc]"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#0052cc] py-3.5 px-4 text-xs font-black !text-white shadow-md shadow-[#0052cc]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#003d99]"
                   >
                     <MessageCircle size={17} />
                     <span>Chat Zalo Báo Giá Trọn Gói</span>
@@ -132,7 +130,8 @@ export default async function ComboDetailPage({ params }: { params: Promise<{ sl
 
                   <a
                     href="tel:0934995657"
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#d32f2f] py-3.5 px-4 text-xs font-black text-white shadow-md shadow-[#d32f2f]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#b71c1c]"
+                    data-analytics-event="phone_click"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-[#b71c1c] py-3.5 px-4 text-xs font-black !text-white shadow-md shadow-[#b71c1c]/25 transition-transform hover:-translate-y-0.5 hover:bg-[#991b1b]"
                   >
                     <Phone size={17} />
                     <span>Gọi 0934.995.657</span>

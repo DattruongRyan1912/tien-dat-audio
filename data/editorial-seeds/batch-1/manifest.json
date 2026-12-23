@@ -470,7 +470,7 @@
     {
       "id": "kw-q-031",
       "slug": "cach-chon-loa-nghe-nhac-cho-phong-khach",
-      "title": "Cách chọn loa nghe nhạc cho phòng khách theo diện tích và gu nghe",
+      "title": "Công thức chọn công suất cục đẩy và loa: chuẩn RMS tránh cháy treble",
       "excerpt": "Công thức tính công suất Cục đẩy và Loa chuẩn RMS: P(đẩy) = 1.5 đến 2 lần P(loa). Giải mã nghịch lý vì sao cục đẩy yếu lại làm cháy loa treble nhanh hơn cục đẩy mạnh.",
       "category": "Kiến thức âm thanh",
       "tags": [
@@ -503,7 +503,7 @@
         "ogTitle": "Công thức chọn công suất Cục đẩy và Loa chuẩn RMS",
         "ogDescription": "Hướng dẫn phối ghép công suất và trở kháng an toàn, giải mã hiện tượng cháy loa treble do cục đẩy yếu.",
         "ogImage": "/uploads/1757872819402_6jhbuhvujsk.jpg",
-        "noIndex": true
+        "noIndex": false
       },
       "seoResearch": {
         "researchedAt": "2026-10-06T00:00:00.000Z",
